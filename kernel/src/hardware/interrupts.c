@@ -43,6 +43,7 @@ void install_idt()
 	interrupts_init_descriptor(0x20, (uint32_t) handle_irq_32, 0xEF/* Trap gate*/);
 	interrupts_init_descriptor(0x21, (uint32_t) handle_irq_33, 0xEF);
 	interrupts_init_descriptor(0x80, (uint32_t) handle_irq_128, 0xEF);
+	interrupts_init_descriptor(0x81, (uint32_t) handle_irq_129, 0xEF);
 
 	pic_remap(0x20, 0x28);
 
@@ -55,10 +56,8 @@ uint32_t interrupt_handler(uint32_t interrupt, uint32_t esp)
 {
 	CPUState* cpu_state = (CPUState*) esp;		
 
-	if(interrupt == 0x20) 
-	{
-		esp = pit_handle_interrupt(esp);
-	}
+	if(interrupt == 0x20) esp = pit_handle_interrupt(esp);
+	else if(interrupt == 0x81) esp = schedule(esp, 1); 
 
 	if(interrupt_handers[interrupt] != 0x00)
 	{

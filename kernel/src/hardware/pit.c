@@ -22,7 +22,7 @@ uint32_t pit_handle_interrupt(uint32_t esp)
 {
 	g_ms_since_init += 1000 / pit_hz;
 
-	if(pit_schedule) return schedule(esp);
+	if(pit_schedule) return schedule(esp, 0);
 
 	return esp;
 }

@@ -64,6 +64,7 @@ exception_interrupt			14	; Page Fault
 interrupt 32					; PIT
 interrupt 33					; Keyboard
 interrupt 128					; Syscall
+interrupt 129					; Yield
 
 section .data
 interrupt_number dd 0

@@ -168,7 +168,7 @@ void kill_task(uint8_t id)
 	else dbgprintf("Tried to kill unknown task\n");
 }
 
-uint32_t schedule(uint32_t esp) 
+uint32_t schedule(uint32_t esp, char yield) 
 {
 	uint32_t lock = irq_lock();
 
@@ -189,9 +189,9 @@ uint32_t schedule(uint32_t esp)
 
 	Task* start = g_current_task;
 
-	if(g_current_task->cr3 != (uint32_t) g_kernel_pd && !((cpu->cs & 3) == 3)) goto ctx_switch; // Don't switch away from a user process that's
+	if(!yield)
+		if(g_current_task->cr3 != (uint32_t) g_kernel_pd && !((cpu->cs & 3) == 3)) goto ctx_switch; // Don't switch away from a user process that's
 																								// inside a syscall
-	
 	//TODO: Consider cooperative ring0 code
 
 	do
@@ -224,9 +224,9 @@ ctx_switch:
 
 void wq_add(Task* task, WaitQueue* queue)
 {
-	sched_remove(task->id);
+	//sched_remove(task->id);
 
-	task->state = TASK_WAITING;
+	task->state = TASK_TERMINATED;
 
 	if(!queue->head) queue->head = task;
 	else

@@ -42,7 +42,7 @@ typedef struct
 void tasks_init();
 Task* create_task(void(*entry)(), uint32_t flags, uint32_t stack_size, PageDirectory* pd);
 void kill_task(uint8_t id);
-uint32_t schedule(uint32_t esp);
+uint32_t schedule(uint32_t esp, char yield);
 
 void wq_add(Task* task, WaitQueue* queue);
 void wq_wakeup(WaitQueue* queue);
