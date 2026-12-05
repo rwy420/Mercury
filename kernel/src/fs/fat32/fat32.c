@@ -1,0 +1,144 @@
+#include "printf.h"
+#include <fs/fat32/fat32.h>
+#include <memory/heap.h>
+#include <fs/fat/fat.h>
+#include <driver/ata/ata.h>
+#include <fs/fat32/fat32_dir.h>
+#include <memory/common.h>
+#include <fs/vfs/vfs.h>
+#include <fs/vfs/vfscache.h>
+
+VFSNodeOps g_fat32_ops = 
+{
+	.lookup = fat32_lookup,
+	.free = fat32_free,
+	.open = fat32_open,
+	.read = fat32_read,
+	.write = fat32_write,
+	.close = fat32_close,
+	.get_size = fat32_get_size,
+	.read_dir = fat32_read_dir
+};
+
+VFSMount* fat32_mount(BlkDev* dev, BPB* bpb, EBPB_FAT32* ebpb)
+{
+	FAT32Volume* volume = kmalloc(sizeof(FAT32Volume));
+	if(!volume) return 0;
+
+	memcpy(&volume->bpb, bpb, sizeof(BPB));
+	memcpy(&volume->ebpb, ebpb, sizeof(EBPB_FAT32));
+	volume->fat_start = bpb->num_reserved_sectors;
+	volume->data_start = volume->fat_start + (bpb->num_fats * ebpb->num_sectors_per_fat);
+	volume->root_cluster = ebpb->root_dir_cluster;
+	volume->sectors_per_cluster = bpb->num_sectors_per_cluster;
+
+
+	VFSNode* result_node = kmalloc(sizeof(VFSNode));
+	FileSystem* fs = kmalloc(sizeof(FileSystem));
+	fs->data = volume;
+	fs->dev = dev;
+	fs->mount_point = 0;
+	fs->name = 0;
+	fs->ops = &g_fat32_ops;
+	fs->root = result_node;
+
+	VFSMount* result = kmalloc(sizeof(VFSMount));
+	result->fs = fs;
+
+	FAT32Node* entry_node = kmalloc(sizeof(FAT32Node));
+	FATDirectoryEntry* entry = kmalloc(sizeof(FATDirectoryEntry));
+	memset(entry, 0, sizeof(FATDirectoryEntry));
+	entry->first_cluster_lo = volume->root_cluster;
+
+	entry_node->entry = entry;
+	entry_node->blkdev = dev;
+
+	result_node->refcount = 0;
+	result_node->fs_object = entry_node;
+	result_node->mounted = 0;
+	result_node->fs = fs;
+	result_node->type = 0;
+
+	return result;
+}
+
+uint32_t fat_get_next_cluster(BlkDev* dev, uint32_t fat_start, uint32_t cluster)
+{
+    uint32_t fat_offset = cluster * 4;
+    uint32_t fat_sector = fat_start + (fat_offset / 512);
+    uint32_t entry_offset = fat_offset % 512;
+    
+    uint8_t sector_buffer[512];
+	dev->ops->read_blocks(dev, fat_sector, sector_buffer, 512);
+
+    uint32_t next = *(uint32_t*)(sector_buffer + entry_offset) & 0x0FFFFFFF;
+    return next;
+}
+
+void fat32_free(VFSNode* node)
+{
+	FAT32Node* fat32node = node->fs_object;
+	kfree(fat32node->entry);
+}
+
+int fat32_open(VFSNode* node)
+{
+	return 0;
+}
+
+int fat32_read(VFSNode* node, void* buffer, uint32_t offset, size_t length)
+{
+	FAT32Node* fat32node = node->fs_object;
+	FATDirectoryEntry* dir_entry = fat32node->entry;
+	FAT32Volume* volume = node->fs->data;
+
+	uint32_t dir_entry_sector_size = (dir_entry->size + 511) / 512;
+	uint32_t current_cluster = fat_dir_entry_to_cluster(dir_entry);
+	uint32_t sector_offset = offset / 512;
+	uint32_t sector_offset_start = offset % 512;
+	uint32_t bytes_read = 0;
+	uint32_t sectors_current_cluster = 0;
+
+	uint8_t sector_buffer[512];
+
+	for(uint32_t i = 0; i < dir_entry_sector_size; i++)
+	{
+		uint32_t bytes_to_read = 512 - sector_offset_start;
+		if(bytes_to_read > length) bytes_to_read = length;
+
+		uint32_t sector = cluster_to_lba(current_cluster, node->fs) + sectors_current_cluster;
+		fat32node->blkdev->ops->read_blocks(fat32node->blkdev, sector, sector_buffer, bytes_to_read);
+		memcpy(buffer + bytes_read, sector_buffer, bytes_to_read);
+		memset(sector_buffer, 0, 512);
+
+		if(sectors_current_cluster >= volume->sectors_per_cluster)
+		{
+			current_cluster = fat_get_next_cluster(fat32node->blkdev, volume->fat_start, current_cluster);
+			sectors_current_cluster = 0;
+		}
+
+		sector_offset_start = 0;
+		bytes_read += bytes_to_read;
+		length -= bytes_to_read;
+		sectors_current_cluster++;	
+	}
+
+	return 0;
+}
+
+int fat32_write(VFSNode* node, void* buffer, uint32_t offset, size_t length)
+{
+
+}
+
+int fat32_close(VFSNode* node)
+{
+	return 0;
+}
+
+uint32_t fat32_get_size(VFSNode* node)
+{
+	FAT32Node* fat32node = node->fs_object;
+	FATDirectoryEntry* dir_entry = fat32node->entry;
+	return dir_entry->size;
+}
