@@ -4,10 +4,15 @@
 #include <printf.h>
 #include <vm.h>
 #include <memory/common.h>
+#include <multitasking.h>
+#include <irqlock.h>
 
 static Device console_dev;
 static CharDev console_char_dev;
 static CharDevOps console_ops = {.write = console_write};
+static WaitQueue console_queue;
+
+extern Task* g_current_task;
 
 void console_init()
 {
@@ -21,6 +26,16 @@ void console_init()
 
 int console_read(uint32_t dev, void* buffer, size_t size)
 {
+	uint32_t lock = irq_lock();
+
+	while(1)
+	{
+		wq_add(g_current_task, &console_queue);
+		dbgprintf("Task %u in console queue, yielding\n");
+		__asm__("int $0x20");
+	}
+
+	irq_unlock(lock);
 	return 0;
 }
 
