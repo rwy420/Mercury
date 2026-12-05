@@ -39,7 +39,7 @@ void terminate_or_panic(const char* reason, CPUState* cpu)
 	{
 		g_current_task->state = TASK_TERMINATED;
 		kprintf("%s (Task terminated)\n", reason);
-		asm("int $0x20"); // yield to stop the execution of the terminated task right here
+		__asm__("int $0x20"); // yield to stop the execution of the terminated task right here
 	}
 
 	panic(reason, cpu);

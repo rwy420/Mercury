@@ -9,7 +9,7 @@
 
 static Device console_dev;
 static CharDev console_char_dev;
-static CharDevOps console_ops = {.write = console_write};
+static CharDevOps console_ops = {.read = console_read, .write = console_write};
 static WaitQueue console_queue;
 
 extern Task* g_current_task;
@@ -31,8 +31,8 @@ int console_read(uint32_t dev, void* buffer, size_t size)
 	while(1)
 	{
 		wq_add(g_current_task, &console_queue);
-		dbgprintf("Task %u in console queue, yielding\n");
-		__asm__("int $0x20");
+		dbgprintf("Task %u in console queue, yielding\n", g_current_task->id);
+		__asm__("int $0x81");
 	}
 
 	irq_unlock(lock);

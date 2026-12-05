@@ -82,7 +82,20 @@ int devfs_open(VFSNode* node)
 
 int devfs_read(VFSNode* node, void* buffer, size_t offset, size_t length)
 {
-	return 0;
+	Device* dev = node->fs_object;
+	int result = 0;
+
+	if(dev->attributes == 0x02)
+	{
+		dbgprintf("UNHANDLED devfs_read");
+	}
+	else if(dev->attributes == 0x01)
+	{
+		CharDev* chardev = dev->data;
+		result = chardev->ops->read(0, buffer, length);
+	}
+
+	return result;
 }
 
 int devfs_write(VFSNode* node, void* buffer, size_t offset, size_t length)
