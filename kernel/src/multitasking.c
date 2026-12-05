@@ -132,8 +132,7 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, PageDirecto
 	return task;
 }
 
-//TODO: Need a reaper task to run this
-void kill_task(uint8_t id)
+static Task* sched_remove(uint8_t id)
 {
 	Task* prev = 0, *current = task_list;
 
@@ -144,14 +143,29 @@ void kill_task(uint8_t id)
 			if(prev) prev->next = current->next;
 			else task_list = current->next;
 
-			free_frames((void*) current->kernel_stack_top - 4 * FRAME_SIZE, 4);
-			free_frames((void*) current->kernel_stack_top - current->stack_size, current->stack_size / FRAME_SIZE);
-			kfree(current);	
+			current->next = 0;
+
+			return current;
 		}
 
 		prev = current;
-		current = current->next;
+		current = current;
 	}
+
+	return 0;
+}
+
+void kill_task(uint8_t id)
+{
+	Task* task = sched_remove(id);
+
+	if(task)
+	{
+		free_frames((void*) task->kernel_stack_top - 4 * FRAME_SIZE, 4);
+		free_frames((void*) task->kernel_stack_top - task->stack_size, task->stack_size / FRAME_SIZE);
+		kfree(task);	
+	}
+	else dbgprintf("Tried to kill unknown task\n");
 }
 
 uint32_t schedule(uint32_t esp) 
@@ -206,4 +220,29 @@ ctx_switch:
 
 	irq_unlock(lock);
 	return esp;
+}
+
+void wq_add(Task* task, WaitQueue* queue)
+{
+	sched_remove(task->id);
+
+	task->state = TASK_WAITING;
+
+	if(!queue->head) queue->head = task;
+	else
+	{
+		queue->head->next = task;
+		queue->head = task;
+	}
+}
+
+void wq_wakeup(WaitQueue* queue)
+{
+	Task* current = queue->head;
+
+	while(current)
+	{
+		current->state = TASK_RUNNING;
+		current = current->next;
+	}
 }
