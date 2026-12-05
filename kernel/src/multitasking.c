@@ -243,6 +243,7 @@ void wq_wakeup(WaitQueue* queue)
 	while(current)
 	{
 		current->state = TASK_RUNNING;
+		insert_task(current);
 		current = current->next;
 	}
 }
