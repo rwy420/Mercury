@@ -149,7 +149,7 @@ static Task* sched_remove(uint8_t id)
 		}
 
 		prev = current;
-		current = current;
+		current = current->next;
 	}
 
 	return 0;
@@ -224,7 +224,7 @@ ctx_switch:
 
 void wq_add(Task* task, WaitQueue* queue)
 {
-	//sched_remove(task->id);
+	sched_remove(task->id);
 
 	task->state = TASK_TERMINATED;
 
