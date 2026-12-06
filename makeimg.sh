@@ -1,0 +1,39 @@
+#!/bin/bash
+set -e
+
+IMG=kernel.img
+MNT=mnt
+SIZE=512M
+
+KERNEL=kernel/kernel.elf
+IMG_ROOT=root
+
+sudo umount $MNT || true
+rm -f $IMG
+
+dd if=/dev/zero of=$IMG bs=1 count=0 seek=$SIZE
+
+parted $IMG --script mklabel msdos
+parted $IMG --script mkpart primary fat32 10MiB 100%
+
+LOOP=$(sudo losetup --find --partscan --show $IMG)
+PART=${LOOP}p1
+
+sudo mkfs.fat -F 32 $PART
+
+mkdir -p $MNT
+sudo mount $PART $MNT
+
+sudo grub-install --target=i386-pc --boot-directory=$MNT/boot --modules="normal part_msdos fat multiboot" --no-floppy $LOOP
+
+sudo cp -r $IMG_ROOT/* $MNT
+sudo cp $KERNEL $MNT/boot/kernel.elf
+
+#tar --format=ustar --owner=0 --group=0 -cf $MNT/boot/initrd.tar -C ./root .
+
+sudo umount $MNT
+sudo losetup -d $LOOP
+
+sudo chmod -R 777 $IMG 
+
+echo "GRUB image created successfully!"

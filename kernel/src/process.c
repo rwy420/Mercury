@@ -1,0 +1,133 @@
+#include <process.h>
+#include <multitasking.h>
+#include <memory/paging.h>
+#include <memory/heap.h>
+#include <memory/common.h>
+#include <printf.h>
+#include <exec/elf32/elf32loader.h>
+#include <fs/vfs/vfs.h>
+#include <vm.h>
+
+extern volatile Task* g_current_task;
+extern TSS g_tss;
+
+void syscall_exit(CPUState* cpu)
+{
+	kprintf("\nProcess exited with code %u\n", (uint32_t) cpu->ebx);
+	kill_task(g_current_task->id);
+	__asm__("int $0x81");
+}
+
+int syscall_fork(CPUState* cpu)
+{
+	dbgprintf("UNHANDLED SYSCALL: fork\n");
+	return 0;
+}
+
+int syscall_execve(CPUState* cpu)
+{
+	const char* path = (char*) cpu->ebx;
+	const char** argv = (const char**) cpu->ecx;
+	const char** envp = (const char**) cpu->edx;
+
+	dbgprintf("UNHANDLED SYSCALL: execve '%s'\n", path);
+	// -> execve();
+	return 0;
+}
+
+int syscall_wait4(CPUState* cpu)
+{
+	dbgprintf("UNHANDLED SYSCALL: wait4\nI'm just gonna wait4ever then...\n");
+	for(;;);
+	return 0;
+} 
+
+static void setup_task_stack(Task* task, int argc, char** argv, char** envp)
+{
+	// TODO: envp passing
+	char* task_stack_8 = (char*) task->esp;
+	uint32_t* task_stack_32 = (uint32_t*) task->esp;
+	task_stack_32[0] = argc;
+	uint32_t stack_idx = sizeof(uint32_t*) + argc * sizeof(void*);
+
+	for(int i = 0; i < argc; i++)
+	{
+		task_stack_32[1 + i] = (uint32_t) &task_stack_8[stack_idx];
+
+		for(int c = 0; argv[i][c] != '\0'; c++)
+		{
+			task_stack_8[stack_idx++] = argv[i][c];
+		}
+
+		stack_idx++;
+		task_stack_8[stack_idx] = '\0';
+	}
+}
+
+int process_create(const char* path, int argc, char** argv)
+{
+	uint32_t file = vfs_open(path);
+	if(!file) return 0;
+	uint32_t file_size = vfs_get_size(file);
+	char* buffer = kmalloc(file_size);
+	vfs_read(file, buffer, file_size);
+
+	PageDirectory* pd = (PageDirectory*) virtual_to_physical(create_kernel_pd());
+	
+	void (*entry)() = elf32_load(buffer, file_size, pd, 0)->entry;
+	if(!entry) return 0;
+	Task* task = create_task(entry, 0, 0x1000, pd);
+
+	setup_task_stack(task, argc, argv, 0);
+
+	kfree(buffer);
+	vfs_close(file);
+
+	return 0;
+}
+
+int execve(const char* path, const char* argv[], const char* envp[])
+{
+	if(g_current_task == 0) return -1;
+	Task task;
+	memcpy(&task, g_current_task, sizeof(Task));
+
+	uint32_t file = vfs_open(path);
+	if(!file) return -1;
+
+	free_task_stack(&task);
+
+	void* stack = task_alloc_stack(&task, task.stack_size);
+	if(!stack) return 0;
+
+	task.stack_top = (uint32_t) stack + task.stack_size;
+	task.stack_size = task.stack_size;
+
+	void* kernel_stack = task_alloc_kstack(&task);
+
+	CPUState* cpu_state = (CPUState*) (((uint32_t )kernel_stack) + KSTACK_SIZE - sizeof(CPUState));
+	task.kernel_stack_top = (uint32_t) kernel_stack + KSTACK_SIZE;
+	task.kernel_esp = (uint32_t) cpu_state;
+
+	cpu_state->esp = ((uint32_t) stack) + task.stack_size - 0x20;
+	
+	task.esp = cpu_state->esp;
+
+	uint32_t file_size = vfs_get_size(file);
+	char* file_buffer = kmalloc(file_size);
+	vfs_read(file, file_buffer, file_size);
+
+	task.cr3 = virtual_to_physical(create_kernel_pd());
+
+	void (*entry)() = elf32_load(file_buffer, file_size, (PageDirectory*) task.cr3, 0)->entry;
+	if(!entry) return -1;
+
+	task.flags = 0;
+
+	setup_task_stack(&task, 0, 0, 0);
+
+	memcpy(g_current_task, &task, sizeof(Task));
+	execve_leave((uint32_t) entry, task.esp, task.cr3, task.kernel_stack_top);
+
+	return -1;
+}

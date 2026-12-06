@@ -1,0 +1,21 @@
+# Build
+*.bin
+*.elf
+*.so
+*.o
+build/
+
+# Custom
+root/bin/sh
+
+# Images
+*.img
+*.iso
+
+# Config files
+bx_enh_dbg.ini
+.clangd
+
+# Logs
+bochslog.txt
+qemu.log
