@@ -35,7 +35,7 @@ void tasks_init()
 	g_current_task = 0;
 
 	idle = kthread_create("idle", idle_task);
-	idle->state = TASK_RUNNING;
+	idle->state = TASK_WAITING;
 }
 
 static void insert_task(Task* task)
