@@ -47,9 +47,9 @@ int syscall_read(CPUState* cpu)
 	if(!fd) return 0; //TODO: ERRORS
 	if(!fd->node->fs->ops || !fd->node->fs->ops->read) return 0;
 
-	fd->node->fs->ops->read(fd->node, buffer, fd->offset, length);
+	size_t read = fd->node->fs->ops->read(fd->node, buffer, fd->offset, length);
 
-	return length; //TODO
+	return read;
 }
 
 int syscall_write(CPUState* cpu)
