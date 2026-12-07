@@ -41,7 +41,6 @@ void tasks_init()
 static void insert_task(Task* task)
 {
 	task->id = next_id++;
-	task->state = TASK_READY;
 	task->next = 0;
 
 	if(task_list == 0)
@@ -151,6 +150,8 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, PageDirecto
 
 	cpu_state->ebp = 0;
 	cpu_state->eip = (uint32_t) entry;
+
+	task->state = TASK_WAITING;
 
 	insert_task(task);
 
@@ -272,6 +273,7 @@ void wq_wakeup(WaitQueue* queue)
 	{
 		Task* tmp = current->next;
 		insert_task(current);
+		current->state = TASK_RUNNING;
 		current = tmp;
 	}
 

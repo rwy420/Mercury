@@ -8,6 +8,8 @@ int syscall_fork(CPUState* cpu);
 int syscall_execve(CPUState* cpu);
 int syscall_wait4(CPUState* cpu);
 
+int fork();
+
 int process_create(const char* path, int argc, char** argv);
 int execve(const char* path, const char* argv[], const char* envp[]);
 

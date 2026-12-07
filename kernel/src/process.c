@@ -64,6 +64,12 @@ static void setup_task_stack(Task* task, int argc, char** argv, char** envp)
 	}
 }
 
+int fork()
+{
+	Task* parent = g_current_task;
+	Task* child = kmalloc(sizeof(Task));
+}
+
 int process_create(const char* path, int argc, char** argv)
 {
 	uint32_t file = vfs_open(path);
@@ -82,6 +88,8 @@ int process_create(const char* path, int argc, char** argv)
 
 	kfree(buffer);
 	vfs_close(file);
+
+	task->state = TASK_RUNNING;
 
 	return 0;
 }
