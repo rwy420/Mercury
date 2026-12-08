@@ -30,8 +30,6 @@
 #include <printf.h>
 #include <console.h>
 
-#define STARTTEXT
-
 extern uint8_t ld_kernel_start;
 extern uint8_t ld_kernel_end;
 
@@ -150,11 +148,10 @@ void kthread_init()
 	enable_all_drivers();
 
 	kprintf("<Mercury> Startup done\n");
-#ifdef STARTTEXT
-	vesa_clear();
-	kprintf("  __  __                                \n |  \\/  |                               \n | \\  / | ___ _ __ ___ _   _ _ __ _   _ \n | |\\/| |/ _ \\ '__/ __| | | | '__| | | |\n | |  | |  __/ | | (__| |_| | |  | |_| |\n |_|  |_|\\___|_|  \\___|\\__,_|_|   \\__, |\n                                   __/ |\n                                  |___/ \n%s (%s @ %s) By Arjan (rwy420)\n\n", VNAME, __DATE__, __TIME__);
-#endif
 
+	vesa_clear();
+	kprintf(STARTTEXT, VNAME, __DATE__, __TIME__);
+	
 	int err = execve("/bin/sh", 0, 0);
 	kprintf("Could not execute /bin/sh");
 	
