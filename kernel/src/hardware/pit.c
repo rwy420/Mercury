@@ -3,7 +3,7 @@
 
 volatile uint32_t g_ms_since_init;
 uint32_t pit_hz = 0;
-int pit_schedule;
+static int pit_schedule;
 
 void pit_init(uint32_t hz)
 {
@@ -20,6 +20,7 @@ void pit_init(uint32_t hz)
 
 uint32_t pit_handle_interrupt(uint32_t esp)
 {
+	pic_confirm(0x20);
 	g_ms_since_init += 1000 / pit_hz;
 
 	if(pit_schedule) return schedule(esp, 0);

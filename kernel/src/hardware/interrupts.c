@@ -70,20 +70,17 @@ uint32_t interrupt_handler(uint32_t interrupt, uint32_t esp)
 		pic_confirm(interrupt);
 	}
 
-	//if(cpu_state->ss == 0x23)
-	//{
-		if(!(g_current_task->flags & TASK_KERNEL))
-		{
-		    __asm__ volatile(
-				"mov $0x23, %%ax\n"
-				"mov %%ax, %%ds\n"
-				"mov %%ax, %%es\n"
-				"mov %%ax, %%fs\n"
-				"mov %%ax, %%gs\n"
-				::: "ax"
-			);
-		}
-	//}
+	if(!(g_current_task->flags & TASK_KERNEL))
+	{
+		__asm__ volatile(
+			"mov $0x23, %%ax\n"
+			"mov %%ax, %%ds\n"
+			"mov %%ax, %%es\n"
+			"mov %%ax, %%fs\n"
+			"mov %%ax, %%gs\n"
+			::: "ax"
+		);
+	}
 
 	return esp;
 };

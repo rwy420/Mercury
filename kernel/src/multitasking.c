@@ -211,8 +211,6 @@ uint32_t schedule(uint32_t esp, char yield)
 	CPUState* cpu = (CPUState*) esp;
 	set_pd(g_kernel_pd);
 
-	pic_confirm(0x20);
-
 	if(task_list == 0)
 	{
 		g_current_task = idle;
