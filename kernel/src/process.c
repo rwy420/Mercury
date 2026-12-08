@@ -45,8 +45,8 @@ int syscall_wait4(CPUState* cpu)
 static void setup_task_stack(Task* task, int argc, char** argv, char** envp)
 {
 	// TODO: envp passing
-	char* task_stack_8 = (char*) task->esp;
-	uint32_t* task_stack_32 = (uint32_t*) task->esp;
+	char* task_stack_8 = (char*) virtual_to_physical((void*) task->esp);
+	uint32_t* task_stack_32 = (uint32_t*) virtual_to_physical((void*) task->esp);
 	task_stack_32[0] = argc;
 	uint32_t stack_idx = sizeof(uint32_t*) + argc * sizeof(void*);
 
@@ -68,6 +68,7 @@ int fork()
 {
 	Task* parent = g_current_task;
 	Task* child = kmalloc(sizeof(Task));
+
 }
 
 int process_create(const char* path, int argc, char** argv)
@@ -103,10 +104,11 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	uint32_t file = vfs_open(path);
 	if(!file) return -1;
 
-	free_task_stack(&task);
+	if(g_current_task->stack_size) free_task_stack(&task);
+	else task.stack_size = 0x4000;
 
 	void* stack = task_alloc_stack(&task, task.stack_size);
-	if(!stack) return 0;
+	if(!stack) return -1;
 
 	task.stack_top = (uint32_t) stack + task.stack_size;
 	task.stack_size = task.stack_size;
@@ -117,7 +119,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	task.kernel_stack_top = (uint32_t) kernel_stack + KSTACK_SIZE;
 	task.kernel_esp = (uint32_t) cpu_state;
 
-	cpu_state->esp = ((uint32_t) stack) + task.stack_size - 0x20;
+	cpu_state->esp = ((uint32_t) STACK_VIRTUAL) + task.stack_size - 0x20;
 	
 	task.esp = cpu_state->esp;
 

@@ -117,41 +117,46 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, PageDirecto
 		task->cr3 = (uint32_t) pd;
 	}
 
-	stack_size = ALIGN_UP(stack_size, FRAME_SIZE);
-
-	void* stack = task_alloc_stack(task, stack_size);
-	if(!stack) return 0;
-
-	task->stack_top = (uint32_t) stack + stack_size;
-	task->stack_size = stack_size;
-
 	void* kernel_stack = task_alloc_kstack(task);
 
-	CPUState* cpu_state = (CPUState*) (((uint32_t )kernel_stack) + KSTACK_SIZE - sizeof(CPUState)); // Where the task state will be saved
-	task->kernel_stack_top = (uint32_t) kernel_stack + KSTACK_SIZE;
+	CPUState* cpu_state = (CPUState*) virtual_to_physical((void*) ((uint32_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState)); 
+
+	task->kernel_stack_top = ((uint32_t) kernel_stack) + KSTACK_SIZE;
 	task->kernel_esp = (uint32_t) cpu_state;
 
-	cpu_state->esp = ((uint32_t) stack) + stack_size - 0x20;
-	
-	task->esp = cpu_state->esp;
+	stack_size = ALIGN_UP(stack_size, FRAME_SIZE);
 
 	if(flags & TASK_KERNEL)
 	{
 		cpu_state->cs = 0x08;
 		cpu_state->eflags = 0x202;
 		cpu_state->ss = 0x10;
+
+		task->stack_top = 0;//task->kernel_stack_top;
+		task->stack_size = 0;//KSTACK_SIZE;
+		
+		cpu_state->esp = task->kernel_esp;
 	}
 	else
 	{
 		cpu_state->cs = 0x1B;
 		cpu_state->eflags = 0x202;
 		cpu_state->ss = 0x23;
+
+		void* stack = task_alloc_stack(task, stack_size);
+		if(!stack) return 0;
+
+		task->stack_top = (uint32_t) stack + stack_size;
+		task->stack_size = stack_size;
+	
+		cpu_state->esp = STACK_VIRTUAL + stack_size - 0x20;
 	}
 
 	cpu_state->ebp = 0;
 	cpu_state->eip = (uint32_t) entry;
 
 	task->state = TASK_WAITING;
+	task->esp = cpu_state->esp;
 
 	insert_task(task);
 
@@ -165,19 +170,21 @@ void free_task_stack(Task* task)
 
 	//TODO: Need to call free_task when g_current_task != task_to_free because the kernel stack is still in use
 	//free_pages((PageDirectory*) task->cr3, kernel_stack, 4);
-	free_pages((PageDirectory*) task->cr3, stack, task->stack_size / FRAME_SIZE);
+	free_pages(g_kernel_pd, stack, task->stack_size / FRAME_SIZE);
 		
 	//unmap_area((PageDirectory*) task->cr3, kernel_stack, 4);
-	unmap_area(g_kernel_pd, stack, task->stack_size / FRAME_SIZE);
+	unmap_area((PageDirectory*) task->cr3, (void*) STACK_VIRTUAL, task->stack_size / FRAME_SIZE);
 }
 
 void* task_alloc_stack(Task* task, size_t size)
 {
-	void* stack = alloc_pages((PageDirectory*) task->cr3, size / FRAME_SIZE, PTE_PRESENT | PTE_RW | PTE_USER);
+	void* stack = alloc_pages(g_kernel_pd, size / FRAME_SIZE, PTE_PRESENT | PTE_RW | PTE_USER);
 
 	if(!stack) return 0;
-	
-	map_area(g_kernel_pd, stack, stack, size / FRAME_SIZE, PTE_PRESENT | PTE_RW | PTE_USER);
+
+	map_area((PageDirectory*) task->cr3, stack, (void*) STACK_VIRTUAL, size / FRAME_SIZE,
+			PTE_PRESENT | PTE_RW | PTE_USER);
+
 	memset(stack, 0x0, size);
 	
 	return stack;
@@ -185,11 +192,13 @@ void* task_alloc_stack(Task* task, size_t size)
 
 void* task_alloc_kstack(Task* task)
 {
-	void* kernel_stack = alloc_pages((PageDirectory*) task->cr3, KSTACK_SIZE / PAGE_SIZE, 0);
+	void* kernel_stack = alloc_pages(g_kernel_pd, KSTACK_SIZE / PAGE_SIZE, 0);
 
 	if(!kernel_stack) return 0;
 
-	map_area(g_kernel_pd, kernel_stack, kernel_stack, KSTACK_SIZE / PAGE_SIZE, 0);
+	map_area((PageDirectory*) task->cr3, kernel_stack, (void*) kernel_stack, KSTACK_SIZE / PAGE_SIZE,
+			0);
+
 	memset(kernel_stack, 0x0, KSTACK_SIZE);
 
 	return kernel_stack;

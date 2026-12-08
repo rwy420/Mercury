@@ -1,8 +1,10 @@
 #ifndef __MERCURY__MULTITASKING_H
 #define __MERCURY__MULTITASKING_H
 
-#define MAX_TASKS 0xFF
-#define KSTACK_SIZE 0x4000
+#define MAX_TASKS			0xFF
+#define KSTACK_SIZE			0x4000
+#define STACK_VIRTUAL		0xBFF00000
+//#define KSTACK_VIRTUAL		0xBFE00000
 
 #include <memory/paging.h>
 #include <types.h>
