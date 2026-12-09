@@ -69,7 +69,7 @@ int fork()
 	const Task* parent = g_current_task;
 	Task* child = kmalloc(sizeof(Task));
 
-	return 0;
+	return 1; // child->id
 }
 
 int process_create(const char* path, int argc, char** argv)
