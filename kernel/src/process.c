@@ -20,8 +20,8 @@ void syscall_exit(CPUState* cpu)
 
 int syscall_fork(CPUState* cpu)
 {
-	dbgprintf("UNHANDLED SYSCALL: fork\n");
-	return 0;
+	uint32_t child = fork();
+	return child;
 }
 
 int syscall_execve(CPUState* cpu)
