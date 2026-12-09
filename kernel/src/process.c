@@ -66,9 +66,10 @@ static void setup_task_stack(Task* task, int argc, char** argv, char** envp)
 
 int fork()
 {
-	Task* parent = g_current_task;
+	const Task* parent = g_current_task;
 	Task* child = kmalloc(sizeof(Task));
 
+	return 0;
 }
 
 int process_create(const char* path, int argc, char** argv)
