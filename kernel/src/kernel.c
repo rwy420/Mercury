@@ -1,3 +1,4 @@
+#include "vm.h"
 #include <kernel.h>
 #include <printf.h>
 #include <thread.h>
@@ -58,8 +59,11 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	// Calculate the address of v_kernel_start in the higher half once mapped
 	void(*_v_kernel_init)(void) = (void*) KERNEL_VADDR + (uint32_t) &v_kernel_init;
 
+	kernel_start_address = (uint32_t) &ld_kernel_start;
+	kernel_end_address = ALIGN_UP((uint32_t) &ld_kernel_end, PAGE_SIZE);
+
 	size_t heap_size = 0x1000000;
-	uint32_t heap_start = 0xC0200000;
+	uint32_t heap_start = kernel_end_address;
 
 	uint32_t heap_max = heap_init(heap_start, heap_size);
 
@@ -105,11 +109,6 @@ void v_kernel_init()
 	register_interrupt_handler(0x0D, (isr_t) handle_general_protection_fault);
 	register_interrupt_handler(0x0E, (isr_t) handle_page_fault);
 	register_interrupt_handler(0x80, (isr_t) syscall);
-
-	kernel_start_address = (uint32_t) &ld_kernel_start;
-	kernel_end_address = (uint32_t) &ld_kernel_end;
-
-	kernel_end_address = ((kernel_end_address / 4096) + 1) * 4096;
 
 	size_t frame_allocator_size = 0x40000000;
 	uint32_t frame_allocator_start = FRAME_ALLOC_PADDR;

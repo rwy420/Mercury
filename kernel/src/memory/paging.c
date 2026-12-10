@@ -7,6 +7,7 @@
 #include <vesa.h>
 
 extern void v_kernel_start();
+static PageTable kernel_tables[256] __attribute__((aligned(0x1000)));
 
 PageDirectory* g_current_pd = 0;
 PageDirectory* g_kernel_pd = 0;
@@ -192,6 +193,8 @@ void paging_init()
 
 	memset(table, 0x0, sizeof(PageTable));
 	memset(table_3g, 0x0, sizeof(PageTable));
+
+	for(uint32_t i = 0; i < 256; i++) directory->entries[768 + i] = ((uint32_t) &kernel_tables[i]) | PDE_PRESENT | PDE_RW;
 
 	for(uint32_t i = 0, frame = 0, virt = 0; i < 1024; i++, frame += PAGE_SIZE, virt += PAGE_SIZE)
 	{
