@@ -9,6 +9,7 @@
 #include <memory/common.h>
 #include <memory/heap.h>
 #include <memory/gdt.h>
+#include <memory/layout.h>
 #include <exec/elf32/elf32loader.h>
 #include <printf.h>
 #include <vm.h>
@@ -149,7 +150,7 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, PageDirecto
 		task->stack_top = (uint32_t) stack + stack_size;
 		task->stack_size = stack_size;
 	
-		cpu_state->esp = STACK_VIRTUAL + stack_size - 0x20;
+		cpu_state->esp = USER_STACK_VADDR + stack_size - 0x20;
 	}
 
 	cpu_state->ebp = 0;
@@ -173,7 +174,7 @@ void free_task_stack(Task* task)
 	free_pages(g_kernel_pd, stack, task->stack_size / FRAME_SIZE);
 		
 	//unmap_area((PageDirectory*) task->cr3, kernel_stack, 4);
-	unmap_area((PageDirectory*) task->cr3, (void*) STACK_VIRTUAL, task->stack_size / FRAME_SIZE);
+	unmap_area((PageDirectory*) task->cr3, (void*) USER_STACK_VADDR, task->stack_size / FRAME_SIZE);
 }
 
 void* task_alloc_stack(Task* task, size_t size)
@@ -182,7 +183,7 @@ void* task_alloc_stack(Task* task, size_t size)
 
 	if(!stack) return 0;
 
-	map_area((PageDirectory*) task->cr3, stack, (void*) STACK_VIRTUAL, size / FRAME_SIZE,
+	map_area((PageDirectory*) task->cr3, stack, (void*) USER_STACK_VADDR, size / FRAME_SIZE,
 			PTE_PRESENT | PTE_RW | PTE_USER);
 
 	memset(stack, 0x0, size);

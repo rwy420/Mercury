@@ -3,6 +3,7 @@
 #include <memory/paging.h>
 #include <memory/heap.h>
 #include <memory/common.h>
+#include <memory/layout.h>
 #include <printf.h>
 #include <exec/elf32/elf32loader.h>
 #include <fs/vfs/vfs.h>
@@ -120,7 +121,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	task.kernel_stack_top = (uint32_t) kernel_stack + KSTACK_SIZE;
 	task.kernel_esp = (uint32_t) cpu_state;
 
-	cpu_state->esp = ((uint32_t) STACK_VIRTUAL) + task.stack_size - 0x20;
+	cpu_state->esp = ((uint32_t) USER_STACK_VADDR) + task.stack_size - 0x20;
 	
 	task.esp = cpu_state->esp;
 

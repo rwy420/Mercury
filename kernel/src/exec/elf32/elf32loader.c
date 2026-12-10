@@ -3,6 +3,7 @@
 #include <exec/elf32/elf32dyn.h>
 #include <memory/common.h>
 #include <memory/heap.h>
+#include <memory/layout.h>
 #include <memory/frames.h>
 #include <printf.h>
 
@@ -91,7 +92,7 @@ Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, PageDirectory* pd, E
 		pd = parent->pd;
 		load_info->parent = parent;
 	}
-	else load_info->next_obj = 0x20000000; 
+	else load_info->next_obj = EXEC_OBJ_VADDR; 
 
 	Elf32_Ehdr* hdr = (Elf32_Ehdr*) elf_start;
     Elf32_Phdr* phdr = (Elf32_Phdr*)(elf_start + hdr->e_phoff);
@@ -120,7 +121,7 @@ Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, PageDirectory* pd, E
 			break;
 		case (ET_DYN):
 			if(parent) load_info->offset = parent->next_obj;
-			else load_info->offset = 0x60000000;
+			else load_info->offset = DYN_EXEC_VADDR;
 		
 			break;
 	}

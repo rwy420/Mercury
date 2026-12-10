@@ -1,8 +1,8 @@
-#include "printf.h"
-#include "vm.h"
+#include <vm.h>
 #include <memory/paging.h>
 #include <memory/frames.h>
 #include <memory/heap.h>
+#include <memory/layout.h>
 #include <memory/common.h>
 #include <vesa.h>
 
@@ -203,7 +203,7 @@ void paging_init()
 		table_3g->entries[PT_INDEX(virt)] = page;
 	}
 
-	for(uint32_t i = 0x0, frame = 0x0, virt = 0xC0000000; i < 1024; i++, frame += PAGE_SIZE, virt += PAGE_SIZE)
+	for(uint32_t i = 0x0, frame = 0x0, virt = KERNEL_VADDR; i < 1024; i++, frame += PAGE_SIZE, virt += PAGE_SIZE)
 	{
 		uint32_t page = 0;
 		page |= PTE_PRESENT;
@@ -213,7 +213,7 @@ void paging_init()
 		table->entries[PT_INDEX(virt)] = page;
 	}
 
-	uint32_t* entry = &directory->entries[PD_INDEX(0xC0000000)];
+	uint32_t* entry = &directory->entries[PD_INDEX(KERNEL_VADDR)];
 	*entry |= PDE_PRESENT;
 	*entry |= PDE_RW;
 	SET_FRAME(entry, (uint32_t) table);
@@ -224,5 +224,5 @@ void paging_init()
 	SET_FRAME(entry2, (uint32_t) table_3g);
 
 	set_pd(directory);
-	__asm__ __volatile__ ("movl %CR0, %EAX; orl $0x80000011, %EAX; movl %EAX, %CR0; movl $0xC0090000, %ESP");
+	__asm__ __volatile__ ("movl %CR0, %EAX; orl $0x80000011, %EAX; movl %EAX, %CR0; add $0xC0000000, %ESP");
 }

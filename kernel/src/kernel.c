@@ -22,6 +22,7 @@
 #include <memory/common.h>
 #include <memory/paging.h>
 #include <memory/frames.h>
+#include <memory/layout.h>
 #include <fs/disk.h>
 #include <faults.h>
 #include <fs/vfs/vfs.h>
@@ -55,7 +56,7 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	paging_init();
 
 	// Calculate the address of v_kernel_start in the higher half once mapped
-	void(*_v_kernel_init)(void) = (void*) 0xC0000000 + (uint32_t) &v_kernel_init;
+	void(*_v_kernel_init)(void) = (void*) KERNEL_VADDR + (uint32_t) &v_kernel_init;
 
 	size_t heap_size = 0x1000000;
 	uint32_t heap_start = 0xC0200000;
@@ -83,8 +84,6 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 
 void v_kernel_init()
 {
-	// Stack needs to be in higher half too
-	__asm__ volatile("add $0xC0000000, %ESP");
 	segments_install_gdt();
 	install_idt();
 	pit_init(250);
@@ -113,7 +112,7 @@ void v_kernel_init()
 	kernel_end_address = ((kernel_end_address / 4096) + 1) * 4096;
 
 	size_t frame_allocator_size = 0x40000000;
-	uint32_t frame_allocator_start = 0x40000000;
+	uint32_t frame_allocator_start = FRAME_ALLOC_PADDR;
 
 	frame_allocator_init(frame_allocator_start, frame_allocator_size);
 	kprintf("<Mercury> Frame allocator of %u MB initialized\n", (uint32_t) frame_allocator_size / 0x400 / 0x400);
