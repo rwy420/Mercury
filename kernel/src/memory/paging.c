@@ -27,6 +27,7 @@ PageDirectory* create_kernel_pd()
 {
     PageDirectory* directory = (PageDirectory*) virtual_to_physical(kmalloc_aligned(4096, 4096));
 	if(!directory) return 0;
+	memset(directory, 0, 4096);
 
 	for(int i = 0; i < 1024; i++)
 	{
@@ -181,22 +182,20 @@ void free_pages(PageDirectory* pd, void* pages, size_t num)
 
 void paging_init()
 {
-    PageDirectory* directory = (PageDirectory*) 0x90000;  //kmalloc_aligned(4096, 4096 * 3); //malloc(4096 * 3);
-
+    PageDirectory* directory = (PageDirectory*) 0x90000;
 	memset(directory, 0, sizeof(PageDirectory));
-	//for(uint32_t i = 0; i < 1024; i++) directory->entries[i] = 0x02;
 
 	g_kernel_pd = directory;
 
-	PageTable* table = (PageTable*) 0x93000; //kmalloc_aligned(4096, 4096); //malloc(4096);
-	PageTable* table_3g = (PageTable*) 0x94000; //kmalloc_aligned(4096, 4096); //malloc(4096);
+	PageTable* table = (PageTable*) 0x93000;
+	PageTable* table_3g = (PageTable*) 0x94000;
 
 	memset(table, 0x0, sizeof(PageTable));
 	memset(table_3g, 0x0, sizeof(PageTable));
 
 	for(uint32_t i = 0; i < 256; i++) directory->entries[768 + i] = ((uint32_t) &kernel_tables[i]) | PDE_PRESENT | PDE_RW;
 
-	for(uint32_t i = 0, frame = 0, virt = 0; i < 1024; i++, frame += PAGE_SIZE, virt += PAGE_SIZE)
+	for(uint32_t i = 0, frame = 0, virt = KERNEL_VADDR; i < 1024; i++, frame += PAGE_SIZE, virt += PAGE_SIZE)
 	{
 		uint32_t page = 0;
 		page |= PTE_PRESENT;
@@ -206,7 +205,7 @@ void paging_init()
 		table_3g->entries[PT_INDEX(virt)] = page;
 	}
 
-	for(uint32_t i = 0x0, frame = 0x0, virt = KERNEL_VADDR; i < 1024; i++, frame += PAGE_SIZE, virt += PAGE_SIZE)
+	for(uint32_t i = 0x0, frame = 0x0, virt = 0; i < 1024; i++, frame += PAGE_SIZE, virt += PAGE_SIZE)
 	{
 		uint32_t page = 0;
 		page |= PTE_PRESENT;
@@ -216,12 +215,12 @@ void paging_init()
 		table->entries[PT_INDEX(virt)] = page;
 	}
 
-	uint32_t* entry = &directory->entries[PD_INDEX(KERNEL_VADDR)];
+	uint32_t* entry = &directory->entries[PD_INDEX(0)];
 	*entry |= PDE_PRESENT;
 	*entry |= PDE_RW;
 	SET_FRAME(entry, (uint32_t) table);
 
-	uint32_t* entry2 = &directory->entries[PD_INDEX(0x00000000)];
+	uint32_t* entry2 = &directory->entries[PD_INDEX(KERNEL_VADDR)];
 	*entry2 |= PDE_PRESENT;
 	*entry2 |= PDE_RW;
 	SET_FRAME(entry2, (uint32_t) table_3g);

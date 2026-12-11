@@ -58,14 +58,14 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 			continue;
 		}
 
-		void* psegment = (void*) virtual_to_physical((void*)(load_info->image + phdr[i].p_offset));
+		void* psegment = (void*) load_info->image + phdr[i].p_offset;
 		void* vaddr = (void*)(load_info->offset + phdr[i].p_vaddr);
 
 		switch(phdr[i].p_type)
 		{
 			case PT_LOAD:
 				set_pd(load_info->pd);
-				memmove(vaddr, psegment, phdr[i].p_filesz);
+				memcpy(vaddr, psegment, phdr[i].p_filesz);
 				uint32_t zeromem_size = phdr[i].p_memsz - phdr[i].p_filesz;
 				if(zeromem_size > 0) memset((void*) vaddr + phdr[i].p_filesz, 0, zeromem_size);
 				set_pd(g_kernel_pd);

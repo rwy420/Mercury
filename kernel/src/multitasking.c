@@ -197,7 +197,7 @@ void* task_alloc_kstack(Task* task)
 
 	if(!kernel_stack) return 0;
 
-	map_area((PageDirectory*) task->cr3, kernel_stack, (void*) kernel_stack, KSTACK_SIZE / PAGE_SIZE,
+	map_area((PageDirectory*) task->cr3, kernel_stack, kernel_stack, KSTACK_SIZE / PAGE_SIZE,
 			0);
 
 	memset(kernel_stack, 0x0, KSTACK_SIZE);
