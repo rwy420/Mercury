@@ -15,7 +15,7 @@ PageDirectory* g_kernel_pd = 0;
 void set_pd(PageDirectory* pd)
 {
 	g_current_pd = pd;
-	__asm__ __volatile__("movl %%EAX, %%CR3" : : "a" (g_current_pd));
+	__asm__ volatile("movl %%EAX, %%CR3" : : "a" (g_current_pd));
 }
 
 PageDirectory* get_pd()
@@ -188,22 +188,11 @@ void paging_init()
 	g_kernel_pd = directory;
 
 	PageTable* table = (PageTable*) 0x93000;
-	PageTable* table_3g = (PageTable*) 0x94000;
-
 	memset(table, 0x0, sizeof(PageTable));
-	memset(table_3g, 0x0, sizeof(PageTable));
 
 	for(uint32_t i = 0; i < 256; i++) directory->entries[768 + i] = ((uint32_t) &kernel_tables[i]) | PDE_PRESENT | PDE_RW;
 
-	for(uint32_t i = 0, frame = 0, virt = KERNEL_VADDR; i < 1024; i++, frame += PAGE_SIZE, virt += PAGE_SIZE)
-	{
-		uint32_t page = 0;
-		page |= PTE_PRESENT;
-		page |= PTE_RW;
-		SET_FRAME(&page, frame);
-
-		table_3g->entries[PT_INDEX(virt)] = page;
-	}
+	map_area(directory, 0x0, (void*) KERNEL_VADDR, DIRECT_MAP_SIZE / PAGE_SIZE, 0);
 
 	for(uint32_t i = 0x0, frame = 0x0, virt = 0; i < 1024; i++, frame += PAGE_SIZE, virt += PAGE_SIZE)
 	{
@@ -220,11 +209,6 @@ void paging_init()
 	*entry |= PDE_RW;
 	SET_FRAME(entry, (uint32_t) table);
 
-	uint32_t* entry2 = &directory->entries[PD_INDEX(KERNEL_VADDR)];
-	*entry2 |= PDE_PRESENT;
-	*entry2 |= PDE_RW;
-	SET_FRAME(entry2, (uint32_t) table_3g);
-
 	set_pd(directory);
-	__asm__ __volatile__ ("movl %CR0, %EAX; orl $0x80000011, %EAX; movl %EAX, %CR0; add $0xC0000000, %ESP");
+	__asm__ volatile("movl %CR0, %EAX; orl $0x80000011, %EAX; movl %EAX, %CR0; addl $0xC0000000, %ESP");
 }
