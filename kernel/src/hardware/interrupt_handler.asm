@@ -57,9 +57,29 @@ common_interrupt_handler:
 
 	iret
 
-exception_interrupt			06	; Invalid Opcode
+exception_interrupt_noerr	00	; Division Error
+exception_interrupt_noerr	01	; Debug
+exception_interrupt_noerr	02	; Non Maskable Interrupt
+exception_interrupt_noerr	03	; Breakpoint
+exception_interrupt_noerr	04	; Overflow
+exception_interrupt_noerr	05	; Bound Range Exceeded
+exception_interrupt_noerr	06	; Invalid Opcode
+exception_interrupt_noerr	07	; Device Not Available
+exception_interrupt			08  ; Double Fault
+exception_interrupt			10  ; Invalid TSS
+exception_interrupt			11	; Segment Not Present
+exception_interrupt			12	; Stack Segment Fault
 exception_interrupt			13	; General Protection Fault
 exception_interrupt			14	; Page Fault	
+exception_interrupt_noerr	16	; x87 Floating Point Exception
+exception_interrupt			17	; Alignment Check
+exception_interrupt_noerr	18	; Machine Check
+exception_interrupt_noerr	19	; SIMD Floating Point Exception
+exception_interrupt_noerr	20	; Virtualization Exception
+exception_interrupt			21	; Control Protection Exception
+exception_interrupt_noerr	28	; Hypervisor Injection Exception
+exception_interrupt			29	; VMM Communication Exception
+exception_interrupt			30	; Security Exception
 
 interrupt 32					; PIT
 interrupt 33					; Keyboard
