@@ -76,8 +76,6 @@ void map_page_pd_flags(PageDirectory* pd, void* p_address, void* v_address, int 
 
     PageTable* pt = (PageTable*) PAGE_PHYS_ADDRESS(&pd->entries[pd_index]);
     pt->entries[pt_index] = paddr | flags;
-
-    flush_tlb_entry(vaddr);
 }
 
 void map_page(void* p_address, void* v_address)

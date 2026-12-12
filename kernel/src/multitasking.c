@@ -39,7 +39,7 @@ void tasks_init()
 	idle->state = TASK_WAITING;
 }
 
-static void insert_task(Task* task)
+void insert_task(Task* task)
 {
 	task->id = next_id++;
 	task->next = 0;
@@ -149,7 +149,7 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, PageDirecto
 
 		task->stack_top = (uint32_t) stack + stack_size;
 		task->stack_size = stack_size;
-	
+
 		cpu_state->esp = USER_STACK_VADDR + stack_size - 0x20;
 	}
 
@@ -186,7 +186,7 @@ void* task_alloc_stack(Task* task, size_t size)
 	map_area((PageDirectory*) task->cr3, stack, (void*) USER_STACK_VADDR, size / FRAME_SIZE,
 			PTE_PRESENT | PTE_RW | PTE_USER);
 
-	memset(stack, 0x0, size);
+//	memset(stack, 0x0, size);
 	
 	return stack;
 }
@@ -248,6 +248,8 @@ ctx_switch:
 
 			g_tss.esp0 = g_current_task->kernel_stack_top;
 			__asm__ __volatile__("movl %%EAX, %%CR3" : : "a" (g_current_task->cr3));
+
+			if(g_current_task->id == 4) __asm__("xchg %bx, %bx");
 
 			return (uint32_t) g_current_task->kernel_esp;
 		}

@@ -41,6 +41,7 @@ typedef struct
 } WaitQueue;
 
 void tasks_init();
+void insert_task(Task* task);
 Task* create_task(void(*entry)(), uint32_t flags, uint32_t stack_size, PageDirectory* pd);
 void free_task_stack(Task* task);
 void* task_alloc_stack(Task* task, size_t size);
