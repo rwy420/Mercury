@@ -1,9 +1,11 @@
+#include <stacktrace.h>
 #include <panic.h>
 #include <vm.h>
 #include <faults.h>
 #include <vesa.h>
 #include <multitasking.h>
 #include <printf.h>
+#include <memory/gdt.h>
 
 extern volatile Task* g_current_task;
 
@@ -134,6 +136,8 @@ void handle_sx(CPUState* cpu)
 
 void terminate_or_panic(const char* reason, CPUState* cpu)
 {
+	if(cpu->cs == KERNEL_CODE_SEGMENT) stack_trace(cpu);
+
 	if(!(g_current_task->flags & TASK_KERNEL))
 	{
 		kill_task(g_current_task->id);
