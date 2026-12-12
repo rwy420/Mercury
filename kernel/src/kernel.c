@@ -1,4 +1,3 @@
-#include "vm.h"
 #include <kernel.h>
 #include <printf.h>
 #include <thread.h>
@@ -105,9 +104,30 @@ void v_kernel_init()
 	register_syscall_handler(0x72, (syscall_t) syscall_wait4);
 	kprintf("<Mercury> Syscalls registered\n");
 
-	register_interrupt_handler(0x06, (isr_t) handle_invalid_opcode);
-	register_interrupt_handler(0x0D, (isr_t) handle_general_protection_fault);
-	register_interrupt_handler(0x0E, (isr_t) handle_page_fault);
+	register_interrupt_handler(0x00, (isr_t) handle_de);
+	register_interrupt_handler(0x01, (isr_t) handle_db);
+	register_interrupt_handler(0x02, (isr_t) handle_nmi);
+	register_interrupt_handler(0x03, (isr_t) handle_bp);
+	register_interrupt_handler(0x04, (isr_t) handle_of);
+	register_interrupt_handler(0x05, (isr_t) handle_br);
+	register_interrupt_handler(0x06, (isr_t) handle_ud);
+	register_interrupt_handler(0x07, (isr_t) handle_nm);
+	register_interrupt_handler(0x08, (isr_t) handle_df);
+	register_interrupt_handler(0x0A, (isr_t) handle_ts);
+	register_interrupt_handler(0x0B, (isr_t) handle_np);
+	register_interrupt_handler(0x0C, (isr_t) handle_ss);
+	register_interrupt_handler(0x0D, (isr_t) handle_gp);
+	register_interrupt_handler(0x0E, (isr_t) handle_pf);
+	register_interrupt_handler(0x10, (isr_t) handle_mf);
+	register_interrupt_handler(0x11, (isr_t) handle_ac);
+	register_interrupt_handler(0x12, (isr_t) handle_mc);
+	register_interrupt_handler(0x13, (isr_t) handle_xm);
+	register_interrupt_handler(0x14, (isr_t) handle_ve);
+	register_interrupt_handler(0x15, (isr_t) handle_cp);
+	register_interrupt_handler(0x1C, (isr_t) handle_hv);
+	register_interrupt_handler(0x1D, (isr_t) handle_vc);
+	register_interrupt_handler(0x1E, (isr_t) handle_sx);
+
 	register_interrupt_handler(0x80, (isr_t) syscall);
 
 	size_t frame_allocator_size = 0x40000000;

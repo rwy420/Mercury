@@ -7,17 +7,33 @@
 
 extern volatile Task* g_current_task;
 
-void handle_invalid_opcode(CPUState* cpu)
+void handle_de(CPUState* cpu)
+{
+	terminate_or_panic("DIVISION ERROR", cpu);
+}
+void handle_db(CPUState* cpu);
+void handle_nmi(CPUState* cpu);
+void handle_bp(CPUState* cpu);
+void handle_of(CPUState* cpu);
+void handle_br(CPUState* cpu);
+
+void handle_ud(CPUState* cpu)
 {
 	terminate_or_panic("INVALID OPCODE", cpu);
 }
 
-void handle_general_protection_fault(CPUState* cpu)
+void handle_nm(CPUState* cpu);
+void handle_df(CPUState* cpu);
+void handle_ts(CPUState* cpu);
+void handle_np(CPUState* cpu);
+void handle_ss(CPUState* cpu);
+
+void handle_gp(CPUState* cpu)
 {
 	terminate_or_panic("GENERAL PROTECTION FAULT", cpu);
 }
 
-void handle_page_fault(CPUState* cpu)
+void handle_pf(CPUState* cpu)
 {
 	uint32_t address = 0;
 	__asm__ __volatile__("movl %%CR2, %0" : "=r" (address));
@@ -32,6 +48,16 @@ void handle_page_fault(CPUState* cpu)
 
 	terminate_or_panic("PAGE FAULT", cpu);
 }
+
+void handle_mf(CPUState* cpu);
+void handle_ac(CPUState* cpu);
+void handle_mc(CPUState* cpu);
+void handle_xm(CPUState* cpu);
+void handle_ve(CPUState* cpu);
+void handle_cp(CPUState* cpu);
+void handle_hv(CPUState* cpu);
+void handle_vc(CPUState* cpu);
+void handle_sx(CPUState* cpu);
 
 void terminate_or_panic(const char* reason, CPUState* cpu)
 {
