@@ -17,5 +17,5 @@ void panic(const char* reason, CPUState* cpu)
 		kprintf("CS: 0x%x / SS: 0x%x\n", cpu->cs, cpu->ss);
 	}
 
-	while(1) __asm__ volatile("sti; hlt");
+	while(1) __asm__ volatile("cli; hlt");
 }
