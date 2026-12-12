@@ -210,7 +210,6 @@ uint32_t schedule(uint32_t esp, char yield)
 	uint32_t lock = irq_lock();
 
 	CPUState* cpu = (CPUState*) esp;
-	set_pd(g_kernel_pd);
 
 	if(task_list == 0)
 	{
