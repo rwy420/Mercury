@@ -20,6 +20,9 @@ SECTIONS {
       physical address space. */
 
    . += 0xC0000000;
+
+	ld_kernel_start = .;
+
    .text ALIGN(4096) : AT(ADDR(.text) - 0xC0000000) {
        *(.text)
    }
@@ -39,7 +42,6 @@ SECTIONS {
        *(.comment*);
    }
 
-  ld_kernel_end = .;
-  ld_kernel_start = .;
+   ld_kernel_end = .; 
 }
 
