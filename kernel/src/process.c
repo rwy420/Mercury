@@ -2,6 +2,7 @@
 #include <multitasking.h>
 #include <memory/paging.h>
 #include <memory/heap.h>
+#include <memory/kmap.h>
 #include <memory/common.h>
 #include <memory/layout.h>
 #include <printf.h>
