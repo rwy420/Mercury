@@ -11,22 +11,60 @@ void handle_de(CPUState* cpu)
 {
 	terminate_or_panic("DIVISION ERROR", cpu);
 }
-void handle_db(CPUState* cpu);
-void handle_nmi(CPUState* cpu);
-void handle_bp(CPUState* cpu);
-void handle_of(CPUState* cpu);
-void handle_br(CPUState* cpu);
+void handle_db(CPUState* cpu)
+{
+	terminate_or_panic("DEBUG FAULT", cpu);
+}
+
+void handle_nmi(CPUState* cpu)
+{
+	terminate_or_panic("NON MASKABLE INTERRUPT", cpu);
+}
+
+void handle_bp(CPUState* cpu)
+{
+	terminate_or_panic("BREAKPOINT", cpu);
+}
+
+void handle_of(CPUState* cpu)
+{
+	terminate_or_panic("OVERFLOW EXCEPTION", cpu);
+}
+
+void handle_br(CPUState* cpu)
+{
+	terminate_or_panic("BOUND RANGE EXCEEDED", cpu);
+}
 
 void handle_ud(CPUState* cpu)
 {
 	terminate_or_panic("INVALID OPCODE", cpu);
 }
 
-void handle_nm(CPUState* cpu);
-void handle_df(CPUState* cpu);
-void handle_ts(CPUState* cpu);
-void handle_np(CPUState* cpu);
-void handle_ss(CPUState* cpu);
+void handle_nm(CPUState* cpu)
+{
+	terminate_or_panic("DEVICE NOT AVAILABLE", cpu);
+}
+
+void handle_df(CPUState* cpu)
+{
+	terminate_or_panic("DOUBLE FAULT", cpu);
+}
+
+void handle_ts(CPUState* cpu)
+{
+	terminate_or_panic("INVALID TSS", cpu);
+}
+
+void handle_np(CPUState* cpu)
+{
+	terminate_or_panic("SEGMENT NOT PRESENT", cpu);
+}
+
+void handle_ss(CPUState* cpu)
+{
+	terminate_or_panic("STACK SEGMENT FAULT", cpu);
+}
 
 void handle_gp(CPUState* cpu)
 {
@@ -49,23 +87,58 @@ void handle_pf(CPUState* cpu)
 	terminate_or_panic("PAGE FAULT", cpu);
 }
 
-void handle_mf(CPUState* cpu);
-void handle_ac(CPUState* cpu);
-void handle_mc(CPUState* cpu);
-void handle_xm(CPUState* cpu);
-void handle_ve(CPUState* cpu);
-void handle_cp(CPUState* cpu);
-void handle_hv(CPUState* cpu);
-void handle_vc(CPUState* cpu);
-void handle_sx(CPUState* cpu);
+void handle_mf(CPUState* cpu)
+{
+	terminate_or_panic("X87 FLOATING POINT EXCEPTION", cpu);
+}
+
+void handle_ac(CPUState* cpu)
+{
+	terminate_or_panic("ALIGNMENT CHECK", cpu);
+}
+
+void handle_mc(CPUState* cpu)
+{
+	terminate_or_panic("MACHINE CHECK", cpu);
+}
+
+void handle_xm(CPUState* cpu)
+{
+	terminate_or_panic("SIMD FLOATING POINT EXCEPTION", cpu);
+}
+
+void handle_ve(CPUState* cpu)
+{
+	terminate_or_panic("VIRTUALIZATION EXCEPTION", cpu);
+}
+
+void handle_cp(CPUState* cpu)
+{
+	terminate_or_panic("CONTROL PROTECTION EXCEPTION", cpu);
+}
+
+void handle_hv(CPUState* cpu)
+{
+	terminate_or_panic("HYPERVISOR COMMUNICATION EXCEPTION", cpu);
+}
+
+void handle_vc(CPUState* cpu)
+{
+	terminate_or_panic("VMM COMMUNICATION EXCEPTION", cpu);
+}
+
+void handle_sx(CPUState* cpu)
+{
+	terminate_or_panic("SECURITY EXCEPTION", cpu);
+}
 
 void terminate_or_panic(const char* reason, CPUState* cpu)
 {
 	if(!(g_current_task->flags & TASK_KERNEL))
 	{
-		g_current_task->state = TASK_TERMINATED;
+		kill_task(g_current_task->id);
 		kprintf("%s (Task terminated)\n", reason);
-		__asm__("int $0x20"); // yield to stop the execution of the terminated task right here
+		__asm__("int $0x81");
 	}
 
 	panic(reason, cpu);

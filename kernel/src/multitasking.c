@@ -89,6 +89,7 @@ void kill_task(uint8_t id)
 		free_task_stack(task);
 		kfree(task);
 	}
+
 	else dbgprintf("Tried to kill unknown task\n");
 }
 
