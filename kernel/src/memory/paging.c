@@ -6,21 +6,17 @@
 #include <memory/common.h>
 #include <vesa.h>
 
-extern void v_kernel_start();
-static PageTable kernel_tables[256] __attribute__((aligned(0x1000)));
+static PageTable zero_table			__attribute__((aligned(PAGE_SIZE)));
+static PageTable kernel_tables[256]	__attribute__((aligned(PAGE_SIZE)));
+static PageDirectory kernel_pd		__attribute__((aligned(PAGE_SIZE)));
+static PageDirectory* current_pd	= 0;
 
-PageDirectory* g_current_pd = 0;
-PageDirectory* g_kernel_pd = 0;
+PageDirectory* g_kernel_pd			= 0;
 
 void set_pd(PageDirectory* pd)
 {
-	g_current_pd = pd;
-	__asm__ volatile("movl %%EAX, %%CR3" : : "a" (g_current_pd));
-}
-
-PageDirectory* get_pd()
-{
-	return g_current_pd;
+	current_pd = pd;
+	__asm__ volatile("movl %%EAX, %%CR3" : : "a" (current_pd));
 }
 
 PageDirectory* create_kernel_pd()
@@ -44,7 +40,7 @@ uint32_t virtual_to_physical(void* v_address) {
     uint32_t pt_index = (virt >> 12) & 0x3FF;
     uint32_t page_offset = virt & 0xFFF;
 
-    uint32_t pd_entry = g_current_pd->entries[pd_index];
+    uint32_t pd_entry = current_pd->entries[pd_index];
     uint32_t* page_table = (uint32_t*)(pd_entry & ~0xFFF);
     uint32_t pt_entry = page_table[pt_index];
 
@@ -85,7 +81,7 @@ void map_page_pd_flags(PageDirectory* pd, void* p_address, void* v_address, int 
 
 void map_page(void* p_address, void* v_address)
 {
-	map_page_pd(g_current_pd, p_address, v_address);
+	map_page_pd(current_pd, p_address, v_address);
 }
 
 void unmap(PageDirectory* pd, void* v_address)
@@ -182,17 +178,11 @@ void free_pages(PageDirectory* pd, void* pages, size_t num)
 
 void paging_init()
 {
-    PageDirectory* directory = (PageDirectory*) 0x90000;
-	memset(directory, 0, sizeof(PageDirectory));
+	g_kernel_pd = &kernel_pd;
 
-	g_kernel_pd = directory;
+	for(uint32_t i = 0; i < 256; i++) kernel_pd.entries[768 + i] = ((uint32_t) &kernel_tables[i]) | PDE_PRESENT | PDE_RW;
 
-	PageTable* table = (PageTable*) 0x93000;
-	memset(table, 0x0, sizeof(PageTable));
-
-	for(uint32_t i = 0; i < 256; i++) directory->entries[768 + i] = ((uint32_t) &kernel_tables[i]) | PDE_PRESENT | PDE_RW;
-
-	map_area(directory, 0x0, (void*) KERNEL_VADDR, DIRECT_MAP_SIZE / PAGE_SIZE, 0);
+	map_area(&kernel_pd, 0x0, (void*) KERNEL_VADDR, DIRECT_MAP_SIZE / PAGE_SIZE, 0);
 
 	for(uint32_t i = 0x0, frame = 0x0, virt = 0; i < 1024; i++, frame += PAGE_SIZE, virt += PAGE_SIZE)
 	{
@@ -201,14 +191,14 @@ void paging_init()
 		page |= PTE_RW;
 		SET_FRAME(&page, frame);
 
-		table->entries[PT_INDEX(virt)] = page;
+		zero_table.entries[PT_INDEX(virt)] = page;
 	}
 
-	uint32_t* entry = &directory->entries[PD_INDEX(0)];
+	uint32_t* entry = &kernel_pd.entries[PD_INDEX(0)];
 	*entry |= PDE_PRESENT;
 	*entry |= PDE_RW;
-	SET_FRAME(entry, (uint32_t) table);
+	SET_FRAME(entry, (uint32_t) &zero_table);
 
-	set_pd(directory);
+	set_pd(&kernel_pd);
 	__asm__ volatile("movl %CR0, %EAX; orl $0x80000011, %EAX; movl %EAX, %CR0; addl $0xC0000000, %ESP");
 }

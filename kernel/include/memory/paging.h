@@ -49,14 +49,13 @@ typedef struct
 	uint32_t entries[PAGES_PER_TABLE];
 } PageTable;
 
-typedef  struct
+typedef struct
 {
 	uint32_t entries[TABLES_PER_DIRECTORY];
 } PageDirectory;
 
 uint32_t virtual_to_physical(void* v_address);
 void set_pd(PageDirectory* pd);
-PageDirectory* get_pd();
 PageDirectory* create_kernel_pd();
 void flush_tlb_entry(uint32_t v_address);
 void map_page_pd(PageDirectory* pd, void* p_address, void* v_address);
