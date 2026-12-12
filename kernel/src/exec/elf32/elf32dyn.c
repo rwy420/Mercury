@@ -10,8 +10,7 @@ extern PageDirectory* g_kernel_pd;
 
 int elf32_handle_ptdynamic(Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
 {
-	set_pd(load_info->pd);
-	Elf32_Dyn* dyn = (Elf32_Dyn*) (load_info->offset + phdr->p_vaddr);
+	Elf32_Dyn* dyn = (Elf32_Dyn*) (load_info->image + phdr->p_offset);
 	uint32_t count = phdr->p_memsz / sizeof(Elf32_Dyn);
 	char* needed_paths[16];
 
@@ -59,13 +58,11 @@ int elf32_handle_ptdynamic(Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
 	}
 
 pt_dynamic_end:
+	
 	for(int i = 0; i < load_info->needed_count; i++) load_info->needed[i] = elf32_handle_dtneeded(needed_paths[i], load_info);
-
-	set_pd(g_kernel_pd);
 	return 0;
 
 error:
-	set_pd(g_kernel_pd);
 	return 1;
 }
 

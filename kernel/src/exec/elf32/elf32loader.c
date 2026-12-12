@@ -64,6 +64,7 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 		switch(phdr[i].p_type)
 		{
 			case PT_LOAD:
+				//TODO: Don't switch PD, use a copy_to_pd function instead
 				set_pd(load_info->pd);
 				memcpy(vaddr, psegment, phdr[i].p_filesz);
 				uint32_t zeromem_size = phdr[i].p_memsz - phdr[i].p_filesz;

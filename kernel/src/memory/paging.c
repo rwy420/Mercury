@@ -25,6 +25,7 @@ PageDirectory* create_kernel_pd()
 	if(!directory) return 0;
 	memset(directory, 0, 4096);
 
+	//TODO: start i at 3GB and fix sections where this would cause problems.
 	for(int i = 0; i < 1024; i++)
 	{
 		directory->entries[i] = g_kernel_pd->entries[i];
