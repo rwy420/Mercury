@@ -40,7 +40,7 @@ int syscall_execve(CPUState* cpu)
 int syscall_wait4(CPUState* cpu)
 {
 	dbgprintf("UNHANDLED SYSCALL: wait4\nI'm just gonna wait4ever then...\n");
-	for(;;);
+	g_current_task->state = TASK_WAITING;
 	return 0;
 } 
 
@@ -66,12 +66,42 @@ static void setup_task_stack(Task* task, int argc, char** argv, char** envp)
 	}
 }
 
+//TODO: COW
 int fork()
 {
 	const Task* parent = g_current_task;
 	Task* child = kmalloc(sizeof(Task));
 
-	return 1; // child->id
+	child->cr3 = virtual_to_physical(create_kernel_pd());
+	void* kernel_stack = task_alloc_kstack(child);
+
+	CPUState* cpu_state = (CPUState*) virtual_to_physical((void*) ((uint32_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState)); 
+
+	child->kernel_stack_top = ((uint32_t) kernel_stack) + KSTACK_SIZE;
+	child->kernel_esp = (uint32_t) cpu_state;
+
+	cpu_state->cs = 0x1B;
+	cpu_state->eflags = 0x202;
+	cpu_state->ss = 0x23;
+
+	void* stack = task_alloc_stack(child, parent->stack_size);
+	if(!stack) return 0;
+
+	child->stack_top = (uint32_t) stack + child->stack_size;
+	child->stack_size = parent->stack_size;
+	
+	cpu_state->esp = USER_STACK_VADDR + child->stack_size - 0x20;
+
+	cpu_state->ebp = 0;
+	cpu_state->eip = (uint32_t) ((CPUState*) parent->kernel_esp)->eip;
+
+	child->esp = cpu_state->esp;
+	cpu_state->eax = 0;
+
+	insert_task(child);
+	child->state = TASK_RUNNING;
+
+	return child->id; // child->id
 }
 
 int process_create(const char* path, int argc, char** argv)
