@@ -1,6 +1,6 @@
-#include "vm.h"
 #include <multiboot.h>
 #include <printf.h>
+#include <vm.h>
 #include <panic.h>
 #include <memory/common.h>
 #include <exec/elf32/elf32.h>
@@ -17,6 +17,33 @@ void mb_confirm(uint32_t multiboot, uint32_t magic)
 {
 	mb = (multiboot_info_t*) multiboot;
 	if(magic != MULTIBOOT_BOOTLOADER_MAGIC) panic("Multiboot header is invalid", 0);
+}
+
+void mb_get_vesa(VesaInfo* vesa_info)
+{
+	vesa_info->fb = mb->framebuffer_addr;
+	vesa_info->fb_height = mb->framebuffer_height;
+	vesa_info->fb_width = mb->framebuffer_width;
+}
+
+multiboot_module_t* mb_init_modules()
+{
+	kprintf("<GRUB> Loaded %u module(s)\n", mb->mods_count);
+
+	return (multiboot_module_t*) mb->mods_addr;
+}
+
+uint8_t mb_module_count()
+{
+	return mb->mods_count;
+}
+
+multiboot_module_t* mb_get_module(uint8_t idx)
+{
+	if(idx >= mb->mods_count) return 0;
+
+	multiboot_module_t* mods = (multiboot_module_t*) mb->mods_addr;
+	return &mods[idx];
 }
 
 void mb_get_kernel_syms()
@@ -47,29 +74,17 @@ void mb_get_kernel_syms()
 	}
 }
 
-void mb_get_vesa(VesaInfo* vesa_info)
+char* mb_get_next_kernel_sym(uint32_t addr)
 {
-	vesa_info->fb = mb->framebuffer_addr;
-	vesa_info->fb_height = mb->framebuffer_height;
-	vesa_info->fb_width = mb->framebuffer_width;
-}
+	if(!kernel_symtab || !kernel_strtab) return 0;
 
-multiboot_module_t* mb_init_modules()
-{
-	kprintf("<GRUB> Loaded %u module(s)\n", mb->mods_count);
+	Elf32_Sym* syms = (Elf32_Sym*) kernel_symtab->sh_addr;
+	Elf32_Sym* closest = &syms[0];
 
-	return (multiboot_module_t*) mb->mods_addr;
-}
+	for(int i = 0; i < kernel_symtab->sh_size / sizeof(Elf32_Sym); i++)
+	{
+		if(addr - syms[i].st_value < addr - closest->st_value) closest = &syms[i];
+	}
 
-uint8_t mb_module_count()
-{
-	return mb->mods_count;
-}
-
-multiboot_module_t* mb_get_module(uint8_t idx)
-{
-	if(idx >= mb->mods_count) return 0;
-
-	multiboot_module_t* mods = (multiboot_module_t*) mb->mods_addr;
-	return &mods[idx];
+	return (char*) kernel_strtab->sh_addr + closest->st_name;
 }

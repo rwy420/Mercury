@@ -56,7 +56,6 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	mb_confirm(multiboot, magic);
 	mb_get_kernel_syms();
 
-
 	mb_get_vesa(&g_vesa_info);
    
 	paging_init();
