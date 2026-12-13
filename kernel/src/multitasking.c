@@ -227,7 +227,7 @@ uint32_t schedule(uint32_t esp, char yield)
 	Task* start = g_current_task;
 
 	if(!yield)
-		if(g_current_task->cr3 != (uint32_t) g_kernel_pd && !((cpu->cs & 3) == 3)) goto ctx_switch; // Don't switch away from a user process that's
+		if(g_current_task->cr3 != (uint32_t) g_kernel_pd && cpu->cs == KERNEL_CODE_SEGMENT) goto ctx_switch; // Don't switch away from a user process that's
 																								// inside a syscall
 	//TODO: Consider cooperative ring0 code
 

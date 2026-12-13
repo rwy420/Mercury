@@ -3,11 +3,11 @@
 
 #include <types.h> 
 
-#define KERNEL_CODE_SEGMENT ((1 << 3) | 0)
-#define KERNEL_DATA_SEGMENT ((2 << 3) | 0)
-#define USER_CODE_SEGMENT ((3 << 3) | 0)
-#define USER_DATA_SEGMENT ((4 << 3) | 0)
-#define TSS_SEGMENT (5 << 3) | 0
+#define KERNEL_CODE_SEGMENT		0x08
+#define KERNEL_DATA_SEGMENT		0x10
+#define USER_CODE_SEGMENT		0x1B
+#define USER_DATA_SEGMENT		0x23
+#define TSS_SEGMENT				0x28
 
 typedef struct
 {

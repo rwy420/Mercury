@@ -138,7 +138,7 @@ void terminate_or_panic(const char* reason, CPUState* cpu)
 {
 	if(cpu->cs == KERNEL_CODE_SEGMENT) stack_trace(cpu);
 
-	if(!(g_current_task->flags & TASK_KERNEL))
+	if(!(g_current_task->flags & TASK_KERNEL) || cpu->cs == USER_CODE_SEGMENT)
 	{
 		kill_task(g_current_task->id);
 		kprintf("%s (Task terminated)\n", reason);
