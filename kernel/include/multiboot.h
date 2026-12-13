@@ -107,6 +107,7 @@ struct  multiboot_mod_list
 typedef struct multiboot_mod_list multiboot_module_t;
 
 void mb_confirm(uint32_t multiboot, uint32_t magic);
+void mb_get_kernel_syms();
 void mb_get_vesa(VesaInfo* vesa_info);
 multiboot_module_t* mb_init_modules();
 uint8_t mb_module_count();

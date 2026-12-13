@@ -9,7 +9,7 @@
 
 extern PageDirectory* g_kernel_pd;
 
-const char* elf32_get_section_name(uint8_t* elf, Elf32_Shdr* shdr, int index)
+static char* elf32_get_section_name(uint8_t* elf, Elf32_Shdr* shdr, int index)
 {
 	Elf32_Ehdr* ehdr = (Elf32_Ehdr*) elf;
 	Elf32_Shdr* shstrtab_shdr = &shdr[ehdr->e_shstrndx];

@@ -14,6 +14,7 @@
 #define ET_DYN 0x3
 
 #define SHT_SYMTAB 0x2
+#define SHT_STRTAB 0x3
 #define SHT_REL 0x9
 #define SHT_DYNSYM 0xB
 

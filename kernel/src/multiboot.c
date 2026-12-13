@@ -1,13 +1,50 @@
+#include "vm.h"
 #include <multiboot.h>
 #include <printf.h>
 #include <panic.h>
+#include <memory/common.h>
+#include <exec/elf32/elf32.h>
+#include <exec/elf32/elf32loader.h>
+
+extern uint32_t kernel_start_address;
 
 multiboot_info_t* mb;
+
+static Elf32_Shdr* kernel_symtab;
+static Elf32_Shdr* kernel_strtab;
 
 void mb_confirm(uint32_t multiboot, uint32_t magic)
 {
 	mb = (multiboot_info_t*) multiboot;
 	if(magic != MULTIBOOT_BOOTLOADER_MAGIC) panic("Multiboot header is invalid", 0);
+}
+
+void mb_get_kernel_syms()
+{
+	if(!(mb->flags & (1 << 5))) dbgprintf("SYMS NOT SUPPORTED");
+
+    Elf32_Shdr* shdrs = (Elf32_Shdr*)(mb->syms.elf.addr);
+
+	Elf32_Shdr* shstrtab_shdr = &shdrs[mb->syms.elf.shndx];
+	uint32_t shnum = mb->syms.elf.num;
+	uint32_t shentsz = mb->syms.elf.size;
+
+	char* shstrtab = (char*) shstrtab_shdr->sh_addr;
+
+	for(uint32_t i = 0; i < shnum; i++)
+	{
+		Elf32_Shdr* shdr = &shdrs[i];
+		char* name = shstrtab + shdr->sh_name;
+		
+		if(!strcmp(name, ".symtab"))
+		{
+			kernel_symtab = shdr;
+		}
+		else if(!strcmp(name, ".strtab"))
+		{
+			kernel_strtab = shdr;
+		}
+	}
 }
 
 void mb_get_vesa(VesaInfo* vesa_info)

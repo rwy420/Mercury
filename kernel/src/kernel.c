@@ -50,16 +50,19 @@ static void kthread_init();
 
 void kernel_init(uint32_t multiboot, uint32_t magic)
 {
+	kernel_start_address = (uint32_t) &ld_kernel_start;
+	kernel_end_address = ALIGN_UP((uint32_t) &ld_kernel_end, PAGE_SIZE);
+
 	mb_confirm(multiboot, magic);
+	mb_get_kernel_syms();
+
+
 	mb_get_vesa(&g_vesa_info);
    
 	paging_init();
 
 	// Calculate the address of v_kernel_start in the higher half once mapped
 	void(*_v_kernel_init)(void) = (void*) KERNEL_VADDR + (uint32_t) &v_kernel_init;
-
-	kernel_start_address = (uint32_t) &ld_kernel_start;
-	kernel_end_address = ALIGN_UP((uint32_t) &ld_kernel_end, PAGE_SIZE);
 
 	size_t heap_size = 0x1000000;
 	uint32_t heap_start = kernel_end_address;
