@@ -1,3 +1,5 @@
+#include "multitasking.h"
+#include "printf.h"
 #include "vm.h"
 #include <memory/kmap.h>
 #include <memory/layout.h>
@@ -7,6 +9,9 @@
 static uint8_t kmap_bitmap[NUM_SLOTS / 8];
 
 extern PageDirectory* g_kernel_pd;
+
+extern Task* g_current_task;
+
 
 void* find_slot()
 {
@@ -27,8 +32,8 @@ void* find_slot()
 
 void* kmap(void* page)
 {
-	void* slot = find_slot();
-dbgprintf("Will map 0x%x to slot @ 0x%x\n", (uint32_t) page, (uint32_t) slot);
+	char* slot = find_slot();
+	map_page_pd_flags(g_kernel_pd, page, slot, 0);
 	return slot;
 }
 
@@ -36,4 +41,6 @@ void kunmap(void* page)
 {
 	uint32_t slot_idx = (((uint32_t) page) - KERNEL_MAP_VADDR) / PAGE_SIZE;
 	kmap_bitmap[slot_idx / 8] &= ~(1 << (slot_idx % 8));
+
+	unmap(g_kernel_pd, page);
 }
