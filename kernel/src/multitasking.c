@@ -250,9 +250,7 @@ ctx_switch:
 
 			if(g_current_task->id == 4) __asm__("xchg %bx, %bx");
 
-			if(((CPUState*) g_current_task->kernel_esp)->eip == 0x217) kprintf("\n\nOHOHOHO\n\n");
-
-			return (uint32_t) g_current_task->kernel_esp;
+		return (uint32_t) g_current_task->kernel_esp;
 		}
 
 	} while(g_current_task != start);

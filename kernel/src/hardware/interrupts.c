@@ -104,10 +104,5 @@ uint32_t interrupt_handler(uint32_t interrupt, uint32_t esp)
 		);
 	}
 
-	CPUState* new = (CPUState*) esp;
-	//kprintf("EIP: %x, CS: %x, SS: %x, ESP: %x\n", new->eip, new->cs, new->ss, new->esp);
-
-	if(new->eip < 0xC0000000) kprintf("BAD FRAME!\n EIP: %x\n", cpu_state->eip);
-
 	return esp;
 };
