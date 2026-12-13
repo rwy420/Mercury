@@ -1,10 +1,10 @@
-#include <vm.h>
 #include <memory/paging.h>
 #include <memory/frames.h>
 #include <memory/heap.h>
 #include <memory/layout.h>
 #include <memory/common.h>
 #include <vesa.h>
+#include <vm.h>
 
 static PageTable zero_table			__attribute__((aligned(PAGE_SIZE)));
 static PageTable kernel_tables[256]	__attribute__((aligned(PAGE_SIZE)));
@@ -69,12 +69,12 @@ void map_page_pd_flags(PageDirectory* pd, void* p_address, void* v_address, int 
 
     // Allocate pt if necessary
     if (!(pd->entries[pd_index] & PDE_PRESENT)) {
-        PageTable* pt = (PageTable*) kmalloc_aligned(4096, 4096);
+		PageTable* pt = (PageTable*) kmalloc_aligned(4096, 4096);
         memset(pt, 0, sizeof(PageTable));
         pd->entries[pd_index] = virtual_to_physical(pt) | flags;
     }
-
-    PageTable* pt = (PageTable*) PAGE_PHYS_ADDRESS(&pd->entries[pd_index]);
+	
+	PageTable* pt = (PageTable*) PAGE_PHYS_ADDRESS(&pd->entries[pd_index]);
     pt->entries[pt_index] = paddr | flags;
 }
 

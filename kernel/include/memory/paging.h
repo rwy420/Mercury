@@ -26,7 +26,7 @@ typedef enum
 	PTE_DIRTY = 0x40,
 	PTE_PAT = 0x80,
 	PTE_GLOBAL = 0x100,
-	PTE_FRAME = 0x7FFFF000
+	PTE_FRAME = 0xFFFFF000
 } PAGE_TABLE_FLAGS;
 
 typedef enum
@@ -41,7 +41,7 @@ typedef enum
 	PDE_PAGE_SIZE = 0x80,
 	PDE_GLOBAL = 0x100,
 	PDE_PAT = 0x2000,
-	bgPDE_FRAME = 0x7FFFF000
+	PDE_FRAME = 0xFFFFF000
 } PAGE_DIRECTORY_FLAGS;
 
 typedef struct

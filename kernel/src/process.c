@@ -1,6 +1,7 @@
 #include <process.h>
 #include <multitasking.h>
 #include <memory/paging.h>
+#include <memory/frames.h>
 #include <memory/heap.h>
 #include <memory/kmap.h>
 #include <memory/common.h>
@@ -99,6 +100,42 @@ int fork()
 
 	child->esp = cpu_state->esp;
 	cpu_state->eax = 0;
+
+	for(int pdi = 1; pdi < 768; pdi++) // Skip phys and virt kernel
+	{
+		uint32_t entry = parent_pd->entries[pdi];
+
+		if(!(entry & PDE_PRESENT)) continue;
+
+		uint32_t pt_phys = EXTRACT_FRAME(entry);
+
+		const PageTable* pt = (const PageTable*) pt_phys;
+		uint32_t v_base = pdi * 1024 * PAGE_SIZE;
+
+		for(int pti = 0; pti < 1024; pti++)
+		{
+			entry = pt->entries[pti];
+
+			if(!(entry & PTE_PRESENT)) continue;
+
+			uint32_t virt = v_base + pti * PAGE_SIZE;
+			uint32_t phys = EXTRACT_FRAME(entry);
+
+			if(virt != phys) // To exclude identity mappings (FIXME!)
+			{
+				void* page = alloc_frame();
+				void* temp = kmap((void*) page);
+				
+				map_page_pd_flags((PageDirectory*) child->cr3, (void*) phys, (void*) virt,
+						PTE_PRESENT | PTE_RW | PTE_USER);
+
+				dbgprintf("fork copying: V: 0x%x P: 0x%x via 0x%x\n", virt, phys, (uint32_t) temp);
+				memcpy(temp, (void*) virt, PAGE_SIZE);
+
+				kunmap(temp);
+			}
+		}
+	}
 
 	//insert_task(child);
 	child->state = TASK_RUNNING;
