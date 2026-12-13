@@ -1,4 +1,3 @@
-#include "vm.h"
 #include <stacktrace.h>
 #include <printf.h>
 #include <multiboot.h>
@@ -11,7 +10,7 @@ void stack_trace(CPUState* cpu)
 	StackFrame* frame;
 	__asm__ volatile("movl %%ebp, %0" : "=r" (frame));
 
-	kprintf("\nKernel Stacktrace: \n");
+	kprintf("\nKernel Stacktrace:\n");
 
 	for(int i = 0; i < STACK_TRACE_MAX_DEPTH; i++)
 	{

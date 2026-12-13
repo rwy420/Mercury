@@ -171,7 +171,7 @@ void kthread_init()
 
 	vesa_clear();
 	kprintf(STARTTEXT, VNAME, __DATE__, __TIME__);
-	
+
 	int err = execve("/bin/sh", 0, 0);
 	kprintf("Could not execute /bin/sh");
 	
