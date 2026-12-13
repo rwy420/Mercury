@@ -14,7 +14,11 @@ void stack_trace(CPUState* cpu)
 
 	for(int i = 0; i < STACK_TRACE_MAX_DEPTH; i++)
 	{
-		if(frame->ret < kernel_start_address || frame->ret > kernel_end_address) break;
+		if(frame->ret < kernel_start_address || frame->ret > kernel_end_address)
+		{
+			kprintf("'???' <0x%X>\n", frame->ret);
+			break;
+		}
 
 		char* sym = mb_get_next_kernel_sym(frame->ret);
 		kprintf("'%s' <0x%x>\n", sym, frame->ret);

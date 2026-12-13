@@ -1,5 +1,6 @@
 #include <hardware/pit.h>
 #include <multitasking.h>
+#include <irqlock.h>
 
 volatile uint32_t g_ms_since_init;
 uint32_t pit_hz = 0;
@@ -20,10 +21,14 @@ void pit_init(uint32_t hz)
 
 uint32_t pit_handle_interrupt(uint32_t esp)
 {
+	uint32_t lock = irq_lock();
+
 	pic_confirm(0x20);
 	g_ms_since_init += 1000 / pit_hz;
 
-	if(pit_schedule) return schedule(esp, 0);
+	if(pit_schedule) esp = schedule(esp, 0);
+
+	irq_unlock(lock);
 
 	return esp;
 }
