@@ -136,9 +136,12 @@ void handle_sx(CPUState* cpu)
 
 void terminate_or_panic(const char* reason, CPUState* cpu)
 {
+	int task = (!(g_current_task->flags & TASK_KERNEL) || cpu->cs == USER_CODE_SEGMENT);
+
+	if(!task) vesa_clear();
 	if(cpu->cs == KERNEL_CODE_SEGMENT) stack_trace(cpu);
 
-	if(!(g_current_task->flags & TASK_KERNEL) || cpu->cs == USER_CODE_SEGMENT)
+	if(task)
 	{
 		kill_task(g_current_task->id);
 		kprintf("%s (Task terminated)\n", reason);
