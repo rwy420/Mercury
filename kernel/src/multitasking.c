@@ -18,7 +18,7 @@
 Task* task_list;
 volatile Task* g_current_task;
 
-uint32_t next_id = 1;
+uint32_t next_id = 0;
 
 extern TSS g_tss;
 extern PageDirectory* g_kernel_pd;
@@ -41,7 +41,7 @@ void tasks_init()
 
 void insert_task(Task* task)
 {
-	task->id = next_id++;
+	if(!task->id) task->id = next_id++;
 	task->next = 0;
 
 	if(task_list == 0)
