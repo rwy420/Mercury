@@ -40,7 +40,8 @@ int syscall_execve(CPUState* cpu)
 int syscall_wait4(CPUState* cpu)
 {
 	dbgprintf("UNHANDLED SYSCALL: wait4\nI'm just gonna wait4ever then...\n");
-	g_current_task->state = TASK_WAITING;
+	kill_task(g_current_task->id);
+	__asm__("int $0x81");
 	return 0;
 } 
 
@@ -70,6 +71,7 @@ static void setup_task_stack(Task* task, int argc, char** argv, char** envp)
 int fork()
 {
 	const Task* parent = g_current_task;
+	const PageDirectory* parent_pd = (const PageDirectory*) parent->cr3;
 	Task* child = kmalloc(sizeof(Task));
 
 	child->cr3 = virtual_to_physical(create_kernel_pd());
@@ -98,7 +100,7 @@ int fork()
 	child->esp = cpu_state->esp;
 	cpu_state->eax = 0;
 
-	insert_task(child);
+	//insert_task(child);
 	child->state = TASK_RUNNING;
 
 	return child->id; // child->id
