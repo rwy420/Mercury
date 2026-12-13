@@ -64,7 +64,7 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	void(*_v_kernel_init)(void) = (void*) KERNEL_VADDR + (uint32_t) &v_kernel_init;
 
 	size_t heap_size = 0x1000000;
-	uint32_t heap_start = kernel_end_address;
+	uint32_t heap_start = 0xC0300000; //TODO: Calculate an address, need to do this so GRUB's kernel SHDR's don't get overwriten
 
 	uint32_t heap_max = heap_init(heap_start, heap_size);
 

@@ -7,6 +7,7 @@
 #include <exec/elf32/elf32loader.h>
 
 extern uint32_t kernel_start_address;
+extern uint32_t kernel_end_address;
 
 multiboot_info_t* mb;
 
@@ -86,5 +87,5 @@ char* mb_get_next_kernel_sym(uint32_t addr)
 		if(addr - syms[i].st_value < addr - closest->st_value) closest = &syms[i];
 	}
 
-	return (char*) kernel_strtab->sh_addr + closest->st_name;
+	return (char*) (kernel_strtab->sh_addr + closest->st_name);
 }
