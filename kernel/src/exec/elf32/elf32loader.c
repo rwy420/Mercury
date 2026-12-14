@@ -1,3 +1,4 @@
+#include "vm.h"
 #include <exec/elf32/elf32loader.h>
 #include <exec/elf32/elf32.h>
 #include <exec/elf32/elf32dyn.h>
@@ -42,14 +43,8 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 	uint32_t total_size = max_vaddr - min_vaddr;
 
 	uint32_t num_frames = ALIGN_UP(total_size, PAGE_SIZE) / PAGE_SIZE;
-	void* frames = alloc_frames(num_frames); //TODO: error handling if allocation faile
-
-	for(int i = 0; i < num_frames; i++)
-	{
-		void* paddr = (void*)(frames + i * FRAME_SIZE);
-		void* vaddr = (void*)(min_vaddr + load_info->offset + i * FRAME_SIZE);
-		map_page_pd_flags(load_info->pd, paddr, vaddr, PDE_PRESENT | PDE_RW | PDE_USER);
-	}
+	void* frames = alloc_frames(num_frames); //FIXME memory leak
+	map_area(load_info->pd, frames, (void*) min_vaddr, num_frames, 0);
 
 	for (int i = 0; i < hdr->e_phnum; ++i)
 	{
@@ -63,13 +58,8 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 
 		switch(phdr[i].p_type)
 		{
-			case PT_LOAD:
-				//TODO: Don't switch PD, use a copy_to_pd function instead
-				set_pd(load_info->pd);
-				memcpy(vaddr, psegment, phdr[i].p_filesz);
-				uint32_t zeromem_size = phdr[i].p_memsz - phdr[i].p_filesz;
-				if(zeromem_size > 0) memset((void*) vaddr + phdr[i].p_filesz, 0, zeromem_size);
-				set_pd(g_kernel_pd);
+			case PT_LOAD:				
+				copy_to_pd(load_info->pd, psegment, vaddr, phdr[i].p_filesz);
 				break;
 			case PT_DYNAMIC:
 				elf32_handle_ptdynamic(&phdr[i], load_info); //TODO: error handling
@@ -133,15 +123,13 @@ Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, PageDirectory* pd, E
 	// Only do relocations after every child of the parent executable has been loaded
 	if(!parent)
 	{
-		set_pd(load_info->pd);
 		for(int i = 0; i < load_info->needed_count; i++)
 		{
 			Elf32_Load_Info* lib = load_info->needed[i];
-			elf32_relocate(lib->relocations, lib);
+			//elf32_relocate(lib->relocations, lib);
 		}
 	
-		elf32_relocate(load_info->relocations, load_info);
-		set_pd(g_kernel_pd);
+		//elf32_relocate(load_info->relocations, load_info);
 	}
 
 	load_info->entry = elf32_get_entry(hdr, load_info);

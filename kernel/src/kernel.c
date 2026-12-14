@@ -1,3 +1,4 @@
+#include "math.h"
 #include <kernel.h>
 #include <printf.h>
 #include <thread.h>
