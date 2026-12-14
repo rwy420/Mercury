@@ -248,9 +248,9 @@ ctx_switch:
 			g_tss.esp0 = g_current_task->kernel_stack_top;
 			__asm__ __volatile__("movl %%EAX, %%CR3" : : "a" (g_current_task->cr3));
 
-			if(g_current_task->id == 4) __asm__("xchg %bx, %bx");
+			if(g_current_task->id == 2) __asm__("xchg %bx, %bx");
 
-		return (uint32_t) g_current_task->kernel_esp;
+			return (uint32_t) g_current_task->kernel_esp;
 		}
 
 	} while(g_current_task != start);

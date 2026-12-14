@@ -1,3 +1,4 @@
+#include "hardware/interrupts.h"
 #include <process.h>
 #include <multitasking.h>
 #include <memory/paging.h>
@@ -73,7 +74,9 @@ int fork()
 {
 	const Task* parent = g_current_task;
 	const PageDirectory* parent_pd = (const PageDirectory*) parent->cr3;
+	const CPUState* parent_cpu = (CPUState*) parent->kernel_esp;
 	Task* child = kmalloc(sizeof(Task));
+	memset(child, 0, sizeof(Task));
 
 	child->cr3 = virtual_to_physical(create_kernel_pd());
 	void* kernel_stack = task_alloc_kstack(child);
@@ -87,16 +90,19 @@ int fork()
 	cpu_state->eflags = 0x202;
 	cpu_state->ss = 0x23;
 
-	void* stack = task_alloc_stack(child, parent->stack_size);
-	if(!stack) return 0;
-
-	child->stack_top = (uint32_t) stack + child->stack_size;
+	child->stack_top = parent->stack_top;
 	child->stack_size = parent->stack_size;
 	
 	cpu_state->esp = USER_STACK_VADDR + child->stack_size - 0x20;
 
-	cpu_state->ebp = 0;
-	cpu_state->eip = (uint32_t) ((CPUState*) parent->kernel_esp)->eip;
+	cpu_state->ebp = parent_cpu->ebp;
+	cpu_state->eip = parent_cpu->eip;
+
+	cpu_state->eax = parent_cpu->eax;
+	cpu_state->ebx = parent_cpu->ebx;
+	cpu_state->ecx = parent_cpu->ecx;
+	cpu_state->edx = parent_cpu->edx;
+	cpu_state->edi = parent_cpu->edi;
 
 	child->esp = cpu_state->esp;
 	cpu_state->eax = 0;
@@ -126,8 +132,10 @@ int fork()
 				void* page = alloc_frame();
 				void* temp = kmap((void*) page);
 				
-				map_page_pd_flags((PageDirectory*) child->cr3, (void*) phys, (void*) virt,
+				map_page_pd_flags((PageDirectory*) child->cr3, page, (void*) virt,
 						PTE_PRESENT | PTE_RW | PTE_USER);
+
+				dbgprintf("fork: mapped P: 0x%x, V: 0x%x\n", (uint32_t) page, virt);
 
 				memcpy(temp, (void*) virt, PAGE_SIZE);
 				kunmap(temp);
@@ -138,7 +146,9 @@ int fork()
 	insert_task(child);
 	child->state = TASK_RUNNING;
 
-	return child->id; // child->id
+	kprintf("task %i forked\n", child->id);
+
+	return child->id;
 }
 
 int process_create(const char* path, int argc, char** argv)
