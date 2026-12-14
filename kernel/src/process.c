@@ -129,15 +129,13 @@ int fork()
 				map_page_pd_flags((PageDirectory*) child->cr3, (void*) phys, (void*) virt,
 						PTE_PRESENT | PTE_RW | PTE_USER);
 
-				dbgprintf("fork copying: V: 0x%x P: 0x%x via 0x%x\n", virt, phys, (uint32_t) temp);
 				memcpy(temp, (void*) virt, PAGE_SIZE);
-
 				kunmap(temp);
 			}
 		}
 	}
 
-	//insert_task(child);
+	insert_task(child);
 	child->state = TASK_RUNNING;
 
 	return child->id; // child->id

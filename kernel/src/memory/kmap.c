@@ -33,7 +33,7 @@ void* find_slot()
 void* kmap(void* page)
 {
 	char* slot = find_slot();
-	map_page_pd_flags(g_kernel_pd, page, slot, 0);
+	map_page_pd_flags(g_kernel_pd, page, slot, PTE_PRESENT | PTE_RW);
 	return slot;
 }
 
