@@ -55,6 +55,9 @@ typedef struct
 } PageDirectory;
 
 uint32_t virtual_to_physical(void* v_address);
+uint32_t virtual_to_physical_pd(PageDirectory* pd, void* v_address);
+
+
 void set_pd(PageDirectory* pd);
 PageDirectory* create_kernel_pd();
 void flush_tlb_entry(uint32_t v_address);
@@ -72,5 +75,7 @@ void* alloc_pages(PageDirectory* pd, size_t num, int flags);
 void free_pages(PageDirectory* pd, void* pages, size_t num);
 
 void paging_init();
+
+void copy_to_pd(PageDirectory* target, void* src, void* dest, size_t size);
 
 #endif 

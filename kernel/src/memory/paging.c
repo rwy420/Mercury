@@ -1,8 +1,10 @@
+#include "math.h"
 #include <memory/paging.h>
 #include <memory/frames.h>
 #include <memory/heap.h>
 #include <memory/layout.h>
 #include <memory/common.h>
+#include <memory/kmap.h>
 #include <vesa.h>
 #include <vm.h>
 
@@ -21,12 +23,13 @@ void set_pd(PageDirectory* pd)
 
 PageDirectory* create_kernel_pd()
 {
-    PageDirectory* directory = (PageDirectory*) virtual_to_physical(kmalloc_aligned(4096, 4096));
+    PageDirectory* directory = (PageDirectory*) virtual_to_physical(kmalloc_aligned(PAGE_SIZE, sizeof(PageDirectory)));
 	if(!directory) return 0;
-	memset(directory, 0, 4096);
+	memset(directory, 0, sizeof(PageDirectory));
 
 	//TODO: start i at 3GB and fix sections where this would cause problems.
-	for(int i = 0; i < 1024; i++)
+	directory->entries[0] = g_kernel_pd->entries[0];
+	for(int i = 1; i < 1024; i++)
 	{
 		directory->entries[i] = g_kernel_pd->entries[i];
 	}
@@ -34,14 +37,20 @@ PageDirectory* create_kernel_pd()
 	return directory;
 }
 
-uint32_t virtual_to_physical(void* v_address) {
+uint32_t virtual_to_physical(void* v_address)
+{
+	return virtual_to_physical_pd(current_pd, v_address);
+}
+
+uint32_t virtual_to_physical_pd(PageDirectory* pd, void* v_address)
+{
     uint32_t virt = (uint32_t) v_address;
 
     uint32_t pd_index = virt >> 22;
     uint32_t pt_index = (virt >> 12) & 0x3FF;
     uint32_t page_offset = virt & 0xFFF;
 
-    uint32_t pd_entry = current_pd->entries[pd_index];
+    uint32_t pd_entry = pd->entries[pd_index];
     uint32_t* page_table = (uint32_t*)(pd_entry & ~0xFFF);
     uint32_t pt_entry = page_table[pt_index];
 
@@ -68,12 +77,13 @@ void map_page_pd_flags(PageDirectory* pd, void* p_address, void* v_address, int 
     uint32_t pt_index = PT_INDEX(vaddr);
 
     // Allocate pt if necessary
-    if (!(pd->entries[pd_index] & PDE_PRESENT)) {
+    if (!(pd->entries[pd_index] & PDE_PRESENT))
+	{
 		PageTable* pt = (PageTable*) kmalloc_aligned(4096, 4096);
         memset(pt, 0, sizeof(PageTable));
         pd->entries[pd_index] = virtual_to_physical(pt) | flags;
     }
-	
+		
 	PageTable* pt = (PageTable*) PAGE_PHYS_ADDRESS(&pd->entries[pd_index]);
     pt->entries[pt_index] = paddr | flags;
 }
@@ -200,4 +210,26 @@ void paging_init()
 
 	set_pd(&kernel_pd);
 	__asm__ volatile("movl %CR0, %EAX; orl $0x80000011, %EAX; movl %EAX, %CR0; addl $0xC0000000, %ESP");
+}
+
+void copy_to_pd(PageDirectory* target, void* src, void* dest, size_t size)
+{
+	size_t offset = 0;
+	const char* s = (const char*) src;
+
+	while(offset < size)
+	{
+		char* d = (char*) dest + offset;
+
+		size_t page_off = ((uint32_t) d) & (PAGE_SIZE - 1);
+		size_t chunk = min(PAGE_SIZE - page_off, size - offset);
+
+		uint32_t phys = virtual_to_physical_pd(target, d);
+		void* slot = kmap((void*) phys);
+
+		memcpy((char*) slot + page_off, s + offset, chunk);
+
+		kunmap(slot);
+		offset += chunk;
+	}
 }
