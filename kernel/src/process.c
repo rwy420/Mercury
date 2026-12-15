@@ -126,19 +126,16 @@ int fork()
 			uint32_t virt = v_base + pti * PAGE_SIZE;
 			uint32_t phys = EXTRACT_FRAME(entry);
 
-			if(virt != phys) // To exclude identity mappings (FIXME!)
-			{
-				void* page = alloc_frame();
-				void* temp = kmap((void*) page);
+			void* page = alloc_frame();
+			void* temp = kmap((void*) page);
 				
-				map_page_pd_flags((PageDirectory*) child->cr3, page, (void*) virt,
-						PTE_PRESENT | PTE_RW | PTE_USER);
+			map_page_pd_flags((PageDirectory*) child->cr3, page, (void*) virt,
+					PTE_PRESENT | PTE_RW | PTE_USER);
 
-				dbgprintf("fork: mapped P: 0x%x, V: 0x%x\n", (uint32_t) page, virt);
+			dbgprintf("fork: mapped P: 0x%x, V: 0x%x\n", (uint32_t) page, virt);
 
-				memcpy(temp, (void*) virt, PAGE_SIZE);
-				kunmap(temp);
-			}
+			memcpy(temp, (void*) virt, PAGE_SIZE);
+			kunmap(temp);
 		}
 	}
 
