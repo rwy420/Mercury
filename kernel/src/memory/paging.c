@@ -29,7 +29,7 @@ PageDirectory* create_kernel_pd()
 
 	//TODO: start i at 3GB and fix sections where this would cause problems.
 	directory->entries[0] = g_kernel_pd->entries[0];
-	for(int i = 1; i < 1024; i++)
+	for(int i = PD_INDEX(KERNEL_VADDR); i < 1024; i++)
 	{
 		directory->entries[i] = g_kernel_pd->entries[i];
 	}
@@ -210,6 +210,27 @@ void paging_init()
 
 	set_pd(&kernel_pd);
 	__asm__ volatile("movl %CR0, %EAX; orl $0x80000011, %EAX; movl %EAX, %CR0; addl $0xC0000000, %ESP");
+}
+
+void copy_from_pd(PageDirectory* target, void* buffer, uint32_t src, size_t size)
+{
+	size_t offset = 0;
+
+	while(offset < size)
+	{
+		void* s = (void*) src + offset;
+
+		size_t page_off = ((uint32_t) s) & (PAGE_SIZE - 1);
+		size_t chunk = min(PAGE_SIZE - page_off, size - offset);
+
+		uint32_t phys = virtual_to_physical_pd(target, s);
+		void* slot = kmap((void*) phys);
+
+		memcpy(buffer + offset, (char*) slot + page_off, chunk);
+
+		kunmap(slot);
+		offset += chunk;
+	}
 }
 
 void copy_to_pd(PageDirectory* target, void* src, void* dest, size_t size)
