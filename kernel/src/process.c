@@ -1,4 +1,3 @@
-#include "hardware/interrupts.h"
 #include <process.h>
 #include <multitasking.h>
 #include <memory/paging.h>
@@ -165,7 +164,7 @@ int process_create(const char* path, int argc, char** argv)
 	if(!entry) return 0;
 	Task* task = create_task(entry, 0, 0x1000, pd);
 
-	setup_task_stack(task, argc, argv, 0);
+	//FIXME setup_task_stack(task, argc, argv, 0);
 
 	kfree(buffer);
 	vfs_close(file);
@@ -187,6 +186,8 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	if(g_current_task->stack_size) free_task_stack(&task);
 	else task.stack_size = 0x4000;
 
+	task.cr3 = virtual_to_physical(create_kernel_pd());
+
 	void* stack = task_alloc_stack(&task, task.stack_size);
 	if(!stack) return -1;
 
@@ -199,24 +200,24 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	task.kernel_stack_top = (uint32_t) kernel_stack + KSTACK_SIZE;
 	task.kernel_esp = (uint32_t) cpu_state;
 
-	cpu_state->esp = ((uint32_t) USER_STACK_VADDR) + task.stack_size - 0x20;
-	
-	task.esp = cpu_state->esp;
+	uint32_t esp = ((uint32_t) USER_STACK_VADDR) + task.stack_size - 0x20;
+	copy_to_pd((PageDirectory*) task.cr3, &esp, &cpu_state->eip, sizeof(uint32_t));
+
+	task.esp = esp;
 
 	uint32_t file_size = vfs_get_size(file);
 	char* file_buffer = kmalloc(file_size);
 	vfs_read(file, file_buffer, file_size);
-
-	task.cr3 = virtual_to_physical(create_kernel_pd());
 
 	void (*entry)() = elf32_load(file_buffer, file_size, (PageDirectory*) task.cr3, 0)->entry;
 	if(!entry) return -1;
 
 	task.flags = 0;
 
-	setup_task_stack(&task, 0, 0, 0);
+	//FIXME	setup_task_stack(&task, 0, 0, 0);
 
 	memcpy(g_current_task, &task, sizeof(Task));
+	g_tss.esp0 = task.kernel_stack_top;
 	execve_leave((uint32_t) entry, task.esp, task.cr3, task.kernel_stack_top);
 
 	return -1;

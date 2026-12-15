@@ -37,6 +37,9 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 		else if((phdr[i].p_vaddr + phdr[i].p_memsz) > max_vaddr) max_vaddr = phdr[i].p_vaddr + phdr[i].p_memsz;
 	}
 
+	min_vaddr += load_info->offset;
+	max_vaddr += load_info->offset;
+
 	min_vaddr = ALIGN_DOWN(min_vaddr, FRAME_SIZE);
 	max_vaddr = ALIGN_UP(max_vaddr, FRAME_SIZE);
 
@@ -44,7 +47,8 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 
 	uint32_t num_frames = ALIGN_UP(total_size, PAGE_SIZE) / PAGE_SIZE;
 	void* frames = alloc_frames(num_frames); //FIXME memory leak
-	map_area(load_info->pd, frames, (void*) min_vaddr, num_frames, 0);
+	map_area(load_info->pd, frames, (void*) min_vaddr, num_frames, PTE_PRESENT |
+			PTE_RW | PTE_USER);
 
 	for (int i = 0; i < hdr->e_phnum; ++i)
 	{
@@ -126,10 +130,10 @@ Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, PageDirectory* pd, E
 		for(int i = 0; i < load_info->needed_count; i++)
 		{
 			Elf32_Load_Info* lib = load_info->needed[i];
-			//elf32_relocate(lib->relocations, lib);
+			elf32_relocate(lib->relocations, lib);
 		}
 	
-		//elf32_relocate(load_info->relocations, load_info);
+		elf32_relocate(load_info->relocations, load_info);
 	}
 
 	load_info->entry = elf32_get_entry(hdr, load_info);

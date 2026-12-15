@@ -1,4 +1,3 @@
-#include "math.h"
 #include <kernel.h>
 #include <printf.h>
 #include <thread.h>
@@ -36,6 +35,8 @@ extern uint8_t ld_kernel_start;
 extern uint8_t ld_kernel_end;
 
 extern uint32_t g_ms_since_init;
+
+extern Task* g_current_task;
 
 uint32_t kernel_start_address;
 uint32_t kernel_end_address;
@@ -138,7 +139,7 @@ void v_kernel_init()
 
 	frame_allocator_init(frame_allocator_start, frame_allocator_size);
 	kprintf("<Mercury> Frame allocator of %u MB initialized\n", (uint32_t) frame_allocator_size / 0x400 / 0x400);
-
+	
 	tasks_init();
 	// Continuing kernel initialization in a kernel task
 	kthread_create("init", kthread_init);

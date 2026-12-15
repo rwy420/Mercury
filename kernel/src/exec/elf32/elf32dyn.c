@@ -1,3 +1,4 @@
+#include "printf.h"
 #include <exec/elf32/elf32sym.h>
 #include <vm.h>
 #include <exec/elf32/elf32.h>
@@ -38,7 +39,7 @@ int elf32_handle_ptdynamic(Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
 				load_info->dynsym_off = dyn[i].d_un.d_ptr;
 				break;
 			case DT_REL:
-				load_info->relocations = (Elf32_Rel*) (load_info->offset + dyn[i].d_un.d_ptr);
+				load_info->relocations = (Elf32_Rel*) (load_info->image + dyn[i].d_un.d_ptr);
 				break;
 			case DT_RELSZ:
 				load_info->rel_size = dyn[i].d_un.d_val;
@@ -52,7 +53,7 @@ int elf32_handle_ptdynamic(Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
 				if(plt_rel_type == DT_RELA) dbgprintf("UNSUPPORTED PLT_REL_TYPE = DT_RELA\n");
 				break;
 			case DT_JMPREL:
-				load_info->jmp_relocations = (Elf32_Rel*) (load_info->offset +  dyn[i].d_un.d_ptr);
+				load_info->jmp_relocations = (Elf32_Rel*) (load_info->image +  dyn[i].d_un.d_ptr);
 				break;
 		}
 	}
@@ -95,14 +96,17 @@ int elf32_relocate_sym(Elf32_Rel* rel, Elf32_Load_Info* load_info)
 {
 	uint32_t type = ELF32_R_TYPE(rel->r_info);
 	uint32_t sym = ELF32_R_SYM(rel->r_info);
-	uint32_t* target = (uint32_t*) (load_info->offset + rel->r_offset);
+	
+	uint32_t target_vaddr = load_info->offset + rel->r_offset;
+	uint32_t* target;
+	copy_from_pd(load_info->pd, target, target_vaddr, sizeof(uint32_t*));
 
 	switch(type)
 	{
 		case R_386_RELATIVE:
 			if(sym != 0) return -1;
 				
-			*target += load_info->offset;
+			*target = target_vaddr + load_info->offset;
 
 			break;
 	
@@ -119,6 +123,8 @@ int elf32_relocate_sym(Elf32_Rel* rel, Elf32_Load_Info* load_info)
 			dbgprintf("Unhandled relocation %u\n", type);
 			break;
 	}
+
+	copy_to_pd(load_info->pd, target, (void*) target_vaddr, sizeof(uint32_t*));
 
 	return 0;
 }

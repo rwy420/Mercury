@@ -186,22 +186,25 @@ void* task_alloc_stack(Task* task, size_t size)
 
 	map_area((PageDirectory*) task->cr3, stack, (void*) USER_STACK_VADDR, size / FRAME_SIZE,
 			PTE_PRESENT | PTE_RW | PTE_USER);
-
-//	memset(stack, 0x0, size);
 	
 	return stack;
 }
 
 void* task_alloc_kstack(Task* task)
 {
-	void* kernel_stack = alloc_pages(g_kernel_pd, KSTACK_SIZE / PAGE_SIZE, 0);
+	/*void* kernel_stack = alloc_pages(g_kernel_pd, KSTACK_SIZE / PAGE_SIZE, PTE_PRESENT | PTE_RW);
 
 	if(!kernel_stack) return 0;
 
 	map_area((PageDirectory*) task->cr3, kernel_stack, kernel_stack, KSTACK_SIZE / PAGE_SIZE,
-			0);
+			PTE_PRESENT | PTE_RW);*/
 
-	memset(kernel_stack, 0x0, KSTACK_SIZE);
+
+	// TODO: Need a valloc() function to allocate kernel stacks at 0xC0000000+. This is because we switch task cr3's when the esp is still at
+	// the prior task's esp. This causes a page fault since that stack is not mapped in the new cr3's PD. kmalloc is a temporary fix since the
+	// kernel stack is available from all PD's.
+
+	void* kernel_stack = kmalloc_aligned(PAGE_SIZE, KSTACK_SIZE);
 
 	return kernel_stack;
 }
@@ -245,10 +248,7 @@ ctx_switch:
 				__asm__ volatile("mov %AX, %GS");
 			}
 
-			g_tss.esp0 = g_current_task->kernel_stack_top;
-			__asm__ __volatile__("movl %%EAX, %%CR3" : : "a" (g_current_task->cr3));
-
-			if(g_current_task->id == 2) __asm__("xchg %bx, %bx");
+			g_tss.esp0 = g_current_task->kernel_stack_top;	
 
 			return (uint32_t) g_current_task->kernel_esp;
 		}
