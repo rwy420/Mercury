@@ -92,7 +92,7 @@ int fork()
 	child->stack_top = parent->stack_top;
 	child->stack_size = parent->stack_size;
 	
-	cpu_state->esp = USER_STACK_VADDR + child->stack_size - 0x20;
+	cpu_state->esp = parent_cpu->esp;
 
 	cpu_state->ebp = parent_cpu->ebp;
 	cpu_state->eip = parent_cpu->eip;
@@ -106,7 +106,7 @@ int fork()
 	child->esp = cpu_state->esp;
 	cpu_state->eax = 0;
 
-	for(int pdi = 1; pdi < 768; pdi++) // Skip phys and virt kernel
+	for(int pdi = 1; pdi < PD_INDEX(KERNEL_VADDR); pdi++)
 	{
 		uint32_t entry = parent_pd->entries[pdi];
 
@@ -124,15 +124,13 @@ int fork()
 			if(!(entry & PTE_PRESENT)) continue;
 
 			uint32_t virt = v_base + pti * PAGE_SIZE;
-			uint32_t phys = EXTRACT_FRAME(entry);
+			uint32_t phys = entry & PTE_FRAME;
 
 			void* page = alloc_frame();
 			void* temp = kmap((void*) page);
 				
 			map_page_pd_flags((PageDirectory*) child->cr3, page, (void*) virt,
 					PTE_PRESENT | PTE_RW | PTE_USER);
-
-			dbgprintf("fork: mapped P: 0x%x, V: 0x%x\n", (uint32_t) page, virt);
 
 			memcpy(temp, (void*) virt, PAGE_SIZE);
 			kunmap(temp);
@@ -141,8 +139,6 @@ int fork()
 
 	insert_task(child);
 	child->state = TASK_RUNNING;
-
-	kprintf("task %i forked\n", child->id);
 
 	return child->id;
 }

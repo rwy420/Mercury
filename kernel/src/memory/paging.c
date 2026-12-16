@@ -78,9 +78,9 @@ void map_page_pd_flags(PageDirectory* pd, void* p_address, void* v_address, int 
 
     // Allocate pt if necessary
     if (!(pd->entries[pd_index] & PDE_PRESENT))
-	{
+	{	
 		PageTable* pt = (PageTable*) kmalloc_aligned(4096, 4096);
-        memset(pt, 0, sizeof(PageTable));
+		memset(pt, 0, sizeof(PageTable));
         pd->entries[pd_index] = virtual_to_physical(pt) | flags;
     }
 		

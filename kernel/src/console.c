@@ -39,7 +39,6 @@ void console_input(char c)
 	{
 		echo('\n');
 		key_buffer[len++] = '\n';
-		dbgprintf("ENTER\n");
 
 		for(int i = 0; i < len; i++)
 		{
