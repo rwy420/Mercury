@@ -96,15 +96,14 @@ void kill_task(uint8_t id)
 Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, PageDirectory* pd)
 {
 	if(next_id > MAX_TASKS) return 0;
-	if(stack_size == 0) stack_size = PAGE_SIZE; // Task stack size will default to smallest size, which is the size of one page
-
+	if(stack_size == 0) stack_size = PAGE_SIZE;
+	
 	Task* task = (Task*) kmalloc(sizeof(Task));
 	if(!task) return 0;
 	memset(task, 0, sizeof(Task));	
 
 	task->flags = flags;
 
-	// Tasks that don't belong to the kernel will get their own page directory to isolate them from other non-kernel tasks
 	if(pd == 0 && flags & TASK_KERNEL)
 	{
 		task->cr3 = (uint32_t) g_kernel_pd;
@@ -134,8 +133,8 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, PageDirecto
 		cpu_state->eflags = 0x202;
 		cpu_state->ss = 0x10;
 
-		task->stack_top = 0;//task->kernel_stack_top;
-		task->stack_size = 0;//KSTACK_SIZE;
+		task->stack_top = 0;
+		task->stack_size = 0;
 		
 		cpu_state->esp = task->kernel_esp;
 	}
@@ -228,9 +227,7 @@ uint32_t schedule(uint32_t esp, char yield)
 	Task* start = g_current_task;
 
 	if(!yield)
-		if(g_current_task->cr3 != (uint32_t) g_kernel_pd && cpu->cs == KERNEL_CODE_SEGMENT) goto ctx_switch; // Don't switch away from a user process that's
-																								// inside a syscall
-	//TODO: Consider cooperative ring0 code
+		if(g_current_task->cr3 != (uint32_t) g_kernel_pd && cpu->cs == KERNEL_CODE_SEGMENT) goto ctx_switch;
 
 	do
 	{
@@ -247,8 +244,6 @@ ctx_switch:
 				__asm__ volatile("mov %AX, %FS");
 				__asm__ volatile("mov %AX, %GS");
 			}
-
-			if(g_current_task->id == 2) __asm__("xchg %bx, %bx");
 
 			g_tss.esp0 = g_current_task->kernel_stack_top;
 			__asm__ volatile("movl %%EAX, %%CR3" : : "a" (g_current_task->cr3));

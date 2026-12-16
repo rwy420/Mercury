@@ -85,7 +85,6 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	kprintf("<Mercury> Kernel heap mapped up to 0x%x\n", (uint32_t) heap_max);
 	kprintf("<Mercury> Switching to higher half\n");
 
-	// Switching to the kernel function living in the higher half
 	_v_kernel_init();
 }
 
@@ -141,7 +140,7 @@ void v_kernel_init()
 	kprintf("<Mercury> Frame allocator of %u MB initialized\n", (uint32_t) frame_allocator_size / 0x400 / 0x400);
 	
 	tasks_init();
-	// Continuing kernel initialization in a kernel task
+
 	kthread_create("init", kthread_init);
 	pit_set_schedule(1);
 
