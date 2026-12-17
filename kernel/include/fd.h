@@ -39,4 +39,6 @@ int syscall_open(CPUState* cpu);
 int syscall_close(CPUState* cpu);
 int syscall_lseek(CPUState* cpu);
 
+int syscall_getdents(CPUState* cpu);
+
 #endif

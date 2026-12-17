@@ -32,7 +32,7 @@ typedef struct VFSNodeOps
 	int (*write)(VFSNode* node, void* buffer, size_t offset, size_t length);
 	int (*close)(VFSNode* node);
 	uint32_t (*get_size)(VFSNode* node);
-	int (*read_dir)(VFSNode* node, DirEnt* buffer, size_t length);
+	int (*read_dir)(VFSNode* node, DirEnt* buffer, size_t count);
 } VFSNodeOps;
 
 typedef struct FileSystem

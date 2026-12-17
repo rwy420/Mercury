@@ -117,20 +117,21 @@ int devfs_write(VFSNode* node, void* buffer, size_t offset, size_t length)
 	return 0;
 }
 
-int devfs_read_dir(VFSNode* node, DirEnt* buffer, size_t length)
+int devfs_read_dir(VFSNode* node, DirEnt* buffer, size_t count)
 {
 	size_t nread = 0, current_dirent_size = 0;
 	Device* current_dev = 0;
 	DirEnt* current_dirent = buffer;
 
-	for(int i = 0; i < g_device_num; i++)
+	for(int i = 0; i < count; i++)
 	{
+		if(count > g_device_num || !g_devices[i]) break;
+
 		current_dev = g_devices[i];
 		current_dirent = buffer + nread;
 		current_dirent_size = sizeof(uint64_t) + sizeof(int) + strlen(current_dev->name) + 1;
 	
-		if(current_dirent_size + nread < length) nread += current_dirent_size;
-		else break;
+		nread += current_dirent_size;
 
 		current_dirent->dirent_size = current_dirent_size;
 		memcpy(current_dirent->name, current_dev->name, strlen(current_dev->name) + 1);

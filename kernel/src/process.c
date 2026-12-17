@@ -16,7 +16,7 @@ extern TSS g_tss;
 
 void syscall_exit(CPUState* cpu)
 {
-	kprintf("\nProcess exited with code %u\n", (uint32_t) cpu->ebx);
+	kprintf("\nProcess exited with code %i\n", (uint32_t) cpu->ebx);
 	kill_task(g_current_task->id);
 	__asm__("int $0x81");
 }
@@ -33,7 +33,20 @@ int syscall_execve(CPUState* cpu)
 	const char** argv = (const char**) cpu->ecx;
 	const char** envp = (const char**) cpu->edx;
 
-	int err = execve(path, argv, envp);
+	// Copy argv here since the stack where the pointers are on now will be free'd in execve
+	const char* argv_copy[16] = {0};
+
+	if(argv)
+	{
+		int idx = 0;
+		while(argv[idx])
+		{
+			argv_copy[idx] = argv[idx];
+			idx++;
+		}
+	}
+
+	int err = execve(path, argv_copy, 0);
 	
 	return err;
 }
@@ -46,26 +59,15 @@ int syscall_wait4(CPUState* cpu)
 	return 0;
 } 
 
-static void setup_task_stack(Task* task, int argc, char** argv, char** envp)
+// Layout:
+// [esp] uint32_t argc
+// [esp + 4] argv pointers
+// [esp + x] argv strings
+
+static void setup_task_stack(Task* task, const char** argv, const char** envp)
 {
 	// TODO: envp passing
-	char* task_stack_8 = (char*) virtual_to_physical((void*) task->esp);
-	uint32_t* task_stack_32 = (uint32_t*) virtual_to_physical((void*) task->esp);
-	task_stack_32[0] = argc;
-	uint32_t stack_idx = sizeof(uint32_t*) + argc * sizeof(void*);
-
-	for(int i = 0; i < argc; i++)
-	{
-		task_stack_32[1 + i] = (uint32_t) &task_stack_8[stack_idx];
-
-		for(int c = 0; argv[i][c] != '\0'; c++)
-		{
-			task_stack_8[stack_idx++] = argv[i][c];
-		}
-
-		stack_idx++;
-		task_stack_8[stack_idx] = '\0';
-	}
+	if(!argv) return;
 }
 
 //TODO: COW
@@ -209,9 +211,11 @@ int execve(const char* path, const char* argv[], const char* envp[])
 
 	task.flags = 0;
 
-	//FIXME	setup_task_stack(&task, 0, 0, 0);
+	setup_task_stack(&task, argv_copy, 0);
 
 	memcpy(g_current_task, &task, sizeof(Task));
+	
+	__asm__ volatile("cli");
 	g_tss.esp0 = task.kernel_stack_top;
 	execve_leave((uint32_t) entry, task.esp, task.cr3, task.kernel_stack_top);
 

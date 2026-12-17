@@ -1,4 +1,6 @@
+#include "vm.h"
 #include <fd.h>
+#include <fs/vfs/vfs.h>
 #include <memory/common.h>
 #include <memory/heap.h>
 #include <vesa.h>
@@ -72,8 +74,12 @@ int syscall_write(CPUState* cpu)
 
 int syscall_open(CPUState* cpu)
 {
-	//TODO
-	return 0;
+	char* filename = (char*) cpu->ebx;
+	int flags = cpu->ecx;
+
+	dbgprintf("open: %s\n", filename);
+
+	return vfs_open(filename);
 }
 
 int syscall_close(CPUState* cpu)
@@ -108,4 +114,20 @@ int syscall_lseek(CPUState* cpu)
 
 	fd->offset = seek;
 	return 0; //TODO
+}
+
+int syscall_getdents(CPUState* cpu)
+{
+	uint32_t fd_idx = cpu->ebx;
+	DirEnt* buffer = (DirEnt*) cpu->ecx;
+	size_t count = cpu->edx;
+
+	FileDescriptor* fd = &g_file_descriptors[fd_idx];
+
+	if(!fd) return -1;
+	if(!fd->node->fs->ops || !fd->node->fs->ops->read_dir) return -1;
+
+	size_t read = fd->node->fs->ops->read_dir(fd->node, buffer, count);
+
+	return read;
 }
