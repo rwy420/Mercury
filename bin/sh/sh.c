@@ -45,8 +45,14 @@ int main()
 
 		if(pid == 0)
 		{
-			execve(argv[0], argv, 0);
+			int err = execve(argv[0], argv, 0);
+			
+			write(1, "Could not find file '", 0);
+			write(1, argv[0], 0);
+			write(1, "'\n", 0);
+
 			exit(0xFF);
+			//continue;
 		}
 
 		if(pid > 0) wait4(-1, 0, 0, 0);

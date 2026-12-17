@@ -33,9 +33,9 @@ int syscall_execve(CPUState* cpu)
 	const char** argv = (const char**) cpu->ecx;
 	const char** envp = (const char**) cpu->edx;
 
-	dbgprintf("UNHANDLED SYSCALL: execve '%s'\n", path);
-	// -> execve();
-	return 0;
+	int err = execve(path, argv, envp);
+	
+	return err;
 }
 
 int syscall_wait4(CPUState* cpu)
