@@ -7,26 +7,49 @@
 int main()
 {
 	char command[MAX_COMMAND_LEN];
+	char* argv[MAX_ARGS + 1];
 
 	for(;;)
 	{
 		write(1, "# ", 2);
+		size_t len = read(0, command, MAX_COMMAND_LEN - 1);
 
-		size_t len = read(0, command, MAX_COMMAND_LEN);
+		if(len <= 0) continue;
 
-		if(len <= 1) continue;
+		command[len] = '\0';
+		if(command[len - 1] == '\n') command[--len] = '\0';
 
-		pid_t fork_result = fork();
+		int argc = 0;
+		char* p = command;
 
-		if(fork_result == 0)
+		while(argc < MAX_ARGS)
 		{
-			execve(command, 0, 0);
-			break;
+			while(*p == ' ' || *p == '\t') p++;
+
+			if(*p == '\0') break;
+
+			argv[argc++] = p;
+
+			while(*p && *p != ' ' && *p != '\t') p++;
+
+			if(*p == '\0') break;
+
+			*p++ = '\0';
 		}
-		else
+
+		if(argc == 0) continue;
+
+		argv[argc] = 0;
+
+		uint32_t pid = fork();
+
+		if(pid == 0)
 		{
-			wait4(-1, 0, 0, 0);
+			execve(argv[0], argv, 0);
+			exit(0xFF);
 		}
+
+		if(pid > 0) wait4(-1, 0, 0, 0);
 	}
 
 	return 0;
