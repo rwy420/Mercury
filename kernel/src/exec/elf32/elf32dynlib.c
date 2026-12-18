@@ -18,19 +18,26 @@ Elf32_Load_Info* elf32_handle_dtneeded(const char* nameoff, Elf32_Load_Info* loa
 
 	if(!lib_file) return 0;
 
+	dbgprintf("%s: %u\n", path, lib_file);
+
 	size_t lib_size = vfs_get_size(lib_file);
 	uint8_t* lib_buffer = kmalloc(lib_size);
+		
+	if(!lib_buffer) goto error;
+
 	vfs_read(lib_file, lib_buffer, lib_size);
 
 	Elf32_Load_Info* lib = elf32_load(lib_buffer, lib_size, 0 /* Will use parent's pd if null*/, load_info);
-	if(!lib) return 0;
-
-	dbgprintf("Loaded %s at 0x%x\n", path, lib->offset);
+	if(!lib) goto error;
 
 	kfree(lib_buffer);
 	vfs_close(lib_file);
 
 	return lib;
+
+error:
+	vfs_close(lib_file);
+	return 0;
 }
 
 void* elf32_total_lookup(const char* name, Elf32_Load_Info* load_info)

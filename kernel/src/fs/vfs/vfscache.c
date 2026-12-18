@@ -24,7 +24,7 @@ VFSNode* vfs_cache_find(FileSystem* fs, uint64_t ino)
 
 	while(entry != 0)
 	{
-		if(entry->node->fs == fs && entry->ino == ino)
+		if(entry->node->fs == fs && entry->node->ino == ino)
 		{
 			entry->node->refcount++;
 			dbgprintf("GOT NODE %u FROM CACHE\n", ino);
@@ -44,7 +44,7 @@ int vfs_cache_insert(VFSNode* node, uint64_t ino)
 
 	while(entry != 0)
 	{
-		if(entry->ino == ino)
+		if(entry->node->ino == ino)
 		{
 			entry->node = node;
 			return 0;
@@ -56,9 +56,9 @@ int vfs_cache_insert(VFSNode* node, uint64_t ino)
 	entry = kmalloc(sizeof(VFSCacheEntry));
 	if(!entry) return -1;
 
-	entry->ino = ino;
 	entry->node = node;
 	entry->node->refcount = 1;
+	entry->node->ino = ino;
 
 	entry->next = buckets[idx];
 	buckets[idx] = entry;
@@ -79,6 +79,22 @@ void vfs_cache_put(VFSNode* node)
 	if(node->refcount == 0)
 	{
 		if(node->fs->ops->free) node->fs->ops->free(node);
+		
+		int idx = vfs_cache_hash(node->ino);
+		VFSCacheEntry* entry = buckets[idx], *prev = 0;
+	
+		while(entry != 0)
+		{
+			if(entry->node->ino == node->ino)
+			{
+				if(entry->next) prev->next = entry->next;
+				else prev->next = 0;
+			}
+
+			prev = entry;
+			entry = entry->next;
+		}	
+	
 		kfree(node);
 	}
 }

@@ -7,7 +7,6 @@
 
 typedef struct VFSCacheEntry
 {
-	uint64_t ino;
 	VFSNode* node;
 	struct VFSCacheEntry* next;
 } VFSCacheEntry;

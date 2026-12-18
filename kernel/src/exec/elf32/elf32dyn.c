@@ -1,4 +1,3 @@
-#include "printf.h"
 #include <exec/elf32/elf32sym.h>
 #include <vm.h>
 #include <exec/elf32/elf32.h>
@@ -6,8 +5,6 @@
 #include <memory/paging.h>
 #include <exec/elf32/elf32dyn.h>
 #include <memory/common.h>
-
-extern PageDirectory* g_kernel_pd;
 
 int elf32_handle_ptdynamic(Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
 {
@@ -46,7 +43,7 @@ int elf32_handle_ptdynamic(Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
 				break;
 			case DT_RELENT:
 				uint32_t rel_entry_size = dyn[i].d_un.d_val;
-				if(rel_entry_size != sizeof(Elf32_Rel)) goto error;
+				if(rel_entry_size != sizeof(Elf32_Rel)) return -1;
 				break;
 			case DT_PLT_REL:
 				int plt_rel_type = dyn[i].d_un.d_val;
@@ -60,11 +57,15 @@ int elf32_handle_ptdynamic(Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
 
 pt_dynamic_end:
 	
-	for(int i = 0; i < load_info->needed_count; i++) load_info->needed[i] = elf32_handle_dtneeded(needed_paths[i], load_info);
+	for(int i = 0; i < load_info->needed_count; i++)
+	{
+		Elf32_Load_Info* info = elf32_handle_dtneeded(needed_paths[i], load_info);
+		
+		if(!info) return -1;
+		load_info->needed[i] = info;
+	}
+	
 	return 0;
-
-error:
-	return 1;
 }
 
 int elf32_relocate(Elf32_Rel* rel, Elf32_Load_Info* load_info)

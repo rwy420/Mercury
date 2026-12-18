@@ -16,6 +16,7 @@ typedef struct
 
 typedef struct
 {
+	uint64_t ino;
 	uint16_t refcount;
 	void* fs_object;
 	struct VFSMount* mounted;

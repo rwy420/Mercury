@@ -47,6 +47,9 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 
 	uint32_t num_frames = ALIGN_UP(total_size, PAGE_SIZE) / PAGE_SIZE;
 	void* frames = alloc_frames(num_frames); //FIXME memory leak
+	
+	if(!frames) return 0;
+
 	map_area(load_info->pd, frames, (void*) min_vaddr, num_frames, PTE_PRESENT |
 			PTE_RW | PTE_USER);
 
@@ -66,7 +69,8 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 				copy_to_pd(load_info->pd, psegment, vaddr, phdr[i].p_filesz);
 				break;
 			case PT_DYNAMIC:
-				elf32_handle_ptdynamic(&phdr[i], load_info); //TODO: error handling
+				int err = elf32_handle_ptdynamic(&phdr[i], load_info);
+				if(err) return 0;
 				break;
 			default:
 				break;
@@ -122,6 +126,8 @@ Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, PageDirectory* pd, E
 	}
 
 	uint32_t segments_size = elf32_load_segments(hdr, phdr, load_info);
+	if(!segments_size) return 0;
+
 	if(parent) parent->next_obj += segments_size;
 
 	// Only do relocations after every child of the parent executable has been loaded

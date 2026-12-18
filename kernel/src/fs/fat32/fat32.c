@@ -1,4 +1,5 @@
 #include "printf.h"
+#include "vm.h"
 #include <fs/fat32/fat32.h>
 #include <memory/heap.h>
 #include <fs/fat/fat.h>

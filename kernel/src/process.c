@@ -211,11 +211,16 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	task.esp = esp;
 
 	uint32_t file_size = vfs_get_size(file);
+	
+	dbgprintf("filesz");
+
 	char* file_buffer = kmalloc(file_size);
 	vfs_read(file, file_buffer, file_size);
 
 	Elf32_Load_Info* load_info = elf32_load(file_buffer, file_size, (PageDirectory*) task.cr3, 0);
 	if(!load_info) return -1; //TODO: error handling, memory free'ing
+
+	vfs_close(file);
 
 	void (*entry)() = load_info->entry;
 
