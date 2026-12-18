@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <dirent.h>
 
-static char buffer[sizeof(Mercury_DirEnt) * MAX_DIRENT_COUNT];
+static char buffer[1024];
 
 int main(int argc, char** argv)
 {
@@ -11,12 +11,20 @@ int main(int argc, char** argv)
 	uint32_t dir = open(argv[1], 0);
 	if(!dir) return -1;
 
-	size_t count = getdents(dir, &buffer, MAX_DIRENT_COUNT); 
+	size_t nread = getdents(dir, &buffer, MAX_DIRENT_COUNT); 
+	size_t nparsed = 0;
 
-	for(int i = 0; i < count; i++)
+	while(nparsed < nread)
 	{
-		write(1, "ENT\n", 0);
+		Mercury_DirEnt* ent = (Mercury_DirEnt*) &buffer + nparsed;
+
+		write(1, ent->name, 0);
+		write(1, "   ", 0);
+
+		nparsed += ent->dirent_size;
 	}
+
+	write(1, "\n", 0);
 
 	return 0;
 }

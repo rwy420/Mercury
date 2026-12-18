@@ -134,6 +134,7 @@ int devfs_read_dir(VFSNode* node, DirEnt* buffer, size_t count)
 		nread += current_dirent_size;
 
 		current_dirent->dirent_size = current_dirent_size;
+		current_dirent->ino = i;
 		memcpy(current_dirent->name, current_dev->name, strlen(current_dev->name) + 1);
 	}
 
