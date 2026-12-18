@@ -48,7 +48,15 @@ VFSNode* vfs_resolve(char* path)
 		else goto not_found;
 
 		if(!tmp) goto not_found;
-		if(final) return tmp;
+		if(final)
+		{
+			if(tmp->mounted)
+			{
+				return tmp->mounted->fs->root;
+			}
+
+			return tmp;
+		}
 
 		vfs_cache_put(current);
 		current = tmp;
