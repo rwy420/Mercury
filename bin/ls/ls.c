@@ -6,8 +6,6 @@ static char buffer[sizeof(Mercury_DirEnt) * MAX_DIRENT_COUNT];
 
 int main(int argc, char** argv)
 {
-	write(1, argv[0], 0);
-	
 	if(argc < 2) return -1;
 
 	uint32_t dir = open(argv[1], 0);

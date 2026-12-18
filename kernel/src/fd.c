@@ -77,8 +77,6 @@ int syscall_open(CPUState* cpu)
 	char* filename = (char*) cpu->ebx;
 	int flags = cpu->ecx;
 
-	dbgprintf("open: %s\n", filename);
-
 	return vfs_open(filename);
 }
 

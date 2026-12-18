@@ -1,6 +1,8 @@
 #ifndef __MERCURY__PROCESS_H
 #define __MERCURY__PROCESS_H
 
+#define MAX_ARGS 0x20
+
 #include <hardware/interrupts.h>
 
 void syscall_exit(CPUState* cpu);

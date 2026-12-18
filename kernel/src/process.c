@@ -33,20 +33,7 @@ int syscall_execve(CPUState* cpu)
 	const char** argv = (const char**) cpu->ecx;
 	const char** envp = (const char**) cpu->edx;
 
-	// Copy argv here since the stack where the pointers are on now will be free'd in execve
-	const char* argv_copy[16] = {0};
-
-	if(argv)
-	{
-		int idx = 0;
-		while(argv[idx])
-		{
-			argv_copy[idx] = argv[idx];
-			idx++;
-		}
-	}
-
-	int err = execve(path, argv_copy, 0);
+	int err = execve(path, argv, 0);
 	
 	return err;
 }
@@ -68,6 +55,30 @@ static void setup_task_stack(Task* task, const char** argv, const char** envp)
 {
 	// TODO: envp passing
 	if(!argv) return;
+
+	void* stack = kmap((void*) virtual_to_physical_pd((PageDirectory*) task->cr3, (void*) USER_STACK_VADDR + 
+				task->stack_size - PAGE_SIZE));
+	stack += task->esp & 0xFFF;
+	uint32_t* argc = stack;
+	uint32_t* ptrs = (uint32_t*) (stack + sizeof(uint32_t*));
+	char* data = (char*) (task->esp + MAX_ARGS * sizeof(uint32_t*));
+
+	int i;
+	for(i = 0; i < MAX_ARGS; i++)
+	{
+		const char* current = argv[i];
+		if(!current) break;
+
+		ptrs[i] = (uint32_t) data;
+		int arg_len = strlen(current);
+		memcpy((void*) ALIGN_DOWN(((uint32_t) stack), PAGE_SIZE) + (((uint32_t) data) & 0xFFF), current, arg_len);
+
+		data += arg_len;
+	}
+
+	*argc = i;
+
+	kunmap(stack);
 }
 
 //TODO: COW
@@ -178,10 +189,9 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	uint32_t file = vfs_open(path);
 	if(!file) return -1;
 
-	if(g_current_task->stack_size) free_task_stack(&task);
-	else task.stack_size = 0x4000;
-
 	task.cr3 = virtual_to_physical(create_kernel_pd());
+
+	if(!g_current_task->stack_size) task.stack_size = 0x4000;
 
 	void* stack = task_alloc_stack(&task, task.stack_size);
 	if(!stack) return -1;
@@ -195,7 +205,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	task.kernel_stack_top = (uint32_t) kernel_stack + KSTACK_SIZE;
 	task.kernel_esp = (uint32_t) cpu_state;
 
-	uint32_t esp = ((uint32_t) USER_STACK_VADDR) + task.stack_size - 0x20;
+	uint32_t esp = ((uint32_t) USER_STACK_VADDR) + task.stack_size - 0x200; // Make space for argv and argc FIXME potentially
 	copy_to_pd((PageDirectory*) task.cr3, &esp, &cpu_state->eip, sizeof(uint32_t));
 
 	task.esp = esp;
@@ -211,7 +221,9 @@ int execve(const char* path, const char* argv[], const char* envp[])
 
 	task.flags = 0;
 
-	setup_task_stack(&task, argv_copy, 0);
+	setup_task_stack(&task, argv, 0);
+
+	if(g_current_task->stack_size) free_task_stack(g_current_task);
 
 	memcpy(g_current_task, &task, sizeof(Task));
 	
