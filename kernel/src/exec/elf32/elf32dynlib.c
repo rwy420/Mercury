@@ -18,8 +18,6 @@ Elf32_Load_Info* elf32_handle_dtneeded(const char* nameoff, Elf32_Load_Info* loa
 
 	if(!lib_file) return 0;
 
-	dbgprintf("%s: %u\n", path, lib_file);
-
 	size_t lib_size = vfs_get_size(lib_file);
 	uint8_t* lib_buffer = kmalloc(lib_size);
 		

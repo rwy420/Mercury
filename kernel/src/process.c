@@ -211,8 +211,6 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	task.esp = esp;
 
 	uint32_t file_size = vfs_get_size(file);
-	
-	dbgprintf("filesz");
 
 	char* file_buffer = kmalloc(file_size);
 	vfs_read(file, file_buffer, file_size);

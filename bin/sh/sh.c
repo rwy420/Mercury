@@ -47,12 +47,11 @@ int main()
 		{
 			int err = execve(argv[0], argv, 0);
 			
-			write(1, "Could execute '", 0);
+			write(1, "Could not execute '", 0);
 			write(1, argv[0], 0);
 			write(1, "'\n", 0);
 
-			exit(1);
-			//continue;
+			continue;
 		}
 
 		if(pid > 0) wait4(-1, 0, 0, 0);
