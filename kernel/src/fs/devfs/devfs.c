@@ -125,12 +125,12 @@ int devfs_read_dir(VFSNode* node, DirEnt* buffer, size_t count)
 
 	for(int i = 0; i < count; i++)
 	{
-		if(count > g_device_num || !g_devices[i]) break;
+		if(!g_devices[i]) break;
 
 		current_dev = g_devices[i];
 		current_dirent = buffer + nread;
 		current_dirent_size = sizeof(uint64_t) + sizeof(int) + strlen(current_dev->name) + 1;
-	
+
 		nread += current_dirent_size;
 
 		current_dirent->dirent_size = current_dirent_size;
