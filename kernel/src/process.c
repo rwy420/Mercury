@@ -46,11 +46,6 @@ int syscall_wait4(CPUState* cpu)
 	return 0;
 } 
 
-// Layout:
-// [esp] uint32_t argc
-// [esp + 4] argv pointers
-// [esp + x] argv strings
-
 static void setup_task_stack(Task* task, const char** argv, const char** envp)
 {
 	// TODO: envp passing
@@ -191,6 +186,18 @@ int execve(const char* path, const char* argv[], const char* envp[])
 
 	task.cr3 = virtual_to_physical(create_kernel_pd());
 
+	uint32_t file_size = vfs_get_size(file);
+
+	char* file_buffer = kmalloc(file_size);
+	vfs_read(file, file_buffer, file_size);
+
+	Elf32_Load_Info* load_info = elf32_load(file_buffer, file_size, (PageDirectory*) task.cr3, 0);
+	if(!load_info) return -1; //TODO: error handling, memory free'ing
+
+	vfs_close(file);
+
+	void (*entry)() = load_info->entry;
+
 	if(!g_current_task->stack_size) task.stack_size = 0x4000;
 
 	void* stack = task_alloc_stack(&task, task.stack_size);
@@ -210,27 +217,14 @@ int execve(const char* path, const char* argv[], const char* envp[])
 
 	task.esp = esp;
 
-	uint32_t file_size = vfs_get_size(file);
-
-	char* file_buffer = kmalloc(file_size);
-	vfs_read(file, file_buffer, file_size);
-
-	Elf32_Load_Info* load_info = elf32_load(file_buffer, file_size, (PageDirectory*) task.cr3, 0);
-	if(!load_info) return -1; //TODO: error handling, memory free'ing
-
-	vfs_close(file);
-
-	void (*entry)() = load_info->entry;
-
 	task.flags = 0;
 
 	setup_task_stack(&task, argv, 0);
 
 	if(g_current_task->stack_size) free_task_stack(g_current_task);
-
-	memcpy(g_current_task, &task, sizeof(Task));
 	
 	__asm__ volatile("cli");
+	memcpy(g_current_task, &task, sizeof(Task));
 	g_tss.esp0 = task.kernel_stack_top;
 	execve_leave((uint32_t) entry, task.esp, task.cr3, task.kernel_stack_top);
 

@@ -51,7 +51,8 @@ int main()
 			write(1, argv[0], 0);
 			write(1, "'\n", 0);
 
-			continue;
+			continue;	
+			exit(1); // Only do exit here once wait4 works
 		}
 
 		if(pid > 0) wait4(-1, 0, 0, 0);

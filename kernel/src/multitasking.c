@@ -64,11 +64,9 @@ static Task* sched_remove(uint8_t id)
 	{
 		if(current->id == id)
 		{
-			if(prev && current->next) prev->next = current->next;
-			else if(current->next) task_list = current->next;
-			else task_list = 0;
-
-			current->next = 0;
+			// There always will be a prev since task 0 / init won't get removed
+			if(current->next) prev->next = current->next;
+			else prev->next = 0;
 
 			return current;
 		}
@@ -90,7 +88,7 @@ void kill_task(uint8_t id)
 		kfree(task);
 	}
 
-	else dbgprintf("Tried to kill unknown task\n");
+	else dbgprintf("Tried to kill unknown task %u\n", id);
 }
 
 Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, PageDirectory* pd)
@@ -208,6 +206,7 @@ void* task_alloc_kstack(Task* task)
 	return kernel_stack;
 }
 
+//TODO this could probably do with a cleanup :) - too many special cases I feel like
 uint32_t schedule(uint32_t esp, char yield) 
 {
 	CPUState* cpu = (CPUState*) esp;
@@ -227,7 +226,14 @@ uint32_t schedule(uint32_t esp, char yield)
 	Task* start = g_current_task;
 
 	if(!yield)
+	{
 		if(g_current_task->cr3 != (uint32_t) g_kernel_pd && cpu->cs == KERNEL_CODE_SEGMENT) goto ctx_switch;
+	}
+	else
+	{
+		g_current_task = task_list;
+		goto ctx_switch;
+	}
 
 	do
 	{
