@@ -139,6 +139,7 @@ int fork()
 	memset(child, 0, sizeof(Task));
 
 	child->cr3 = virtual_to_physical(create_kernel_pd());
+	
 	void* kernel_stack = task_alloc_kstack(child);
 
 	CPUState* cpu_state = (CPUState*) virtual_to_physical((void*) ((uint32_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState)); 
@@ -150,7 +151,6 @@ int fork()
 	cpu_state->eflags = 0x202;
 	cpu_state->ss = 0x23;
 
-	child->stack_top = parent->stack_top;
 	child->stack_size = parent->stack_size;
 	
 	cpu_state->esp = parent_cpu->esp;
@@ -188,6 +188,10 @@ int fork()
 			uint32_t phys = entry & PTE_FRAME;
 
 			void* page = alloc_frame();
+
+			//FIXME ugly special case
+			if(virt == USER_STACK_VADDR + child->stack_size - PAGE_SIZE) child->stack_top = (uint32_t) page;
+
 			void* temp = kmap((void*) page);
 				
 			map_page_pd_flags((PageDirectory*) child->cr3, page, (void*) virt,
@@ -276,7 +280,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	setup_task_stack(&task, argv, 0);
 
 	if(g_current_task->stack_size) free_task_stack(g_current_task);
-	
+
 	__asm__ volatile("cli");
 	memcpy(g_current_task, &task, sizeof(Task));
 	g_tss.esp0 = task.kernel_stack_top;

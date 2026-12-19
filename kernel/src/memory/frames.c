@@ -1,7 +1,8 @@
-#include "panic.h"
 #include <memory/heap.h>
 #include <memory/frames.h>
 #include <memory/common.h>
+#include <irqlock.h>
+#include <panic.h>
 
 static uint8_t* frame_bitmap;
 uint32_t total_frames;
@@ -35,15 +36,19 @@ void frame_allocator_init(uint32_t start, size_t size)
 
 void* alloc_frame()
 {
+	uint32_t lock = irq_lock();
+
 	for(uint32_t i = 0; i < total_frames; i++)
 	{
 		if(!frame_used(i))
 		{
 			set_frame(i);
+			irq_unlock(lock);
 			return (void*) (frames_start + i * FRAME_SIZE); 
 		}
 	}
 
+	irq_unlock(lock);
 	return 0;
 }
 
@@ -56,6 +61,8 @@ void free_frame(void* frame)
 void* alloc_frames(size_t count)
 {
 	if (count == 0 || count > total_frames) return 0;
+
+	uint32_t lock = irq_lock();
 
 	for (uint32_t i = 0; i <= total_frames - count; i++) 
 	{
@@ -75,10 +82,12 @@ void* alloc_frames(size_t count)
 		{
 			for (uint32_t j = 0; j < count; j++) set_frame(i + j);
 
+			irq_unlock(lock);
 			return (void*)(frames_start + i * FRAME_SIZE);
 		}
 	}
 
+	irq_unlock(lock);
 	return 0;
 }
 

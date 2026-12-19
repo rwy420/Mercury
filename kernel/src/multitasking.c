@@ -179,7 +179,6 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, PageDirecto
 
 void free_task_stack(Task* task)
 {
-	void* kernel_stack = (void*) task->kernel_stack_top - 4 * FRAME_SIZE;
 	void* stack = (void*) task->stack_top - task->stack_size;
 
 	//TODO: Need to call free_task when g_current_task != task_to_free because the kernel stack is still in use
@@ -268,6 +267,7 @@ ctx_switch:
 
 			g_tss.esp0 = g_current_task->kernel_stack_top;
 			__asm__ volatile("movl %%EAX, %%CR3" : : "a" (g_current_task->cr3));
+			
 			return (uint32_t) g_current_task->kernel_esp;
 		}
 
