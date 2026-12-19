@@ -15,7 +15,7 @@
 #include <vm.h>
 #include <irqlock.h>
 
-Task* task_list;
+Task* g_task_list;
 volatile Task* g_current_task;
 
 uint32_t next_id = 0;
@@ -32,7 +32,7 @@ static Task* idle;
 
 void tasks_init()
 {
-	task_list = 0;
+	g_task_list = 0;
 	g_current_task = 0;
 
 	idle = kthread_create("idle", idle_task);
@@ -44,13 +44,13 @@ void insert_task(Task* task)
 	if(!task->id) task->id = next_id++;
 	task->next = 0;
 
-	if(task_list == 0)
+	if(g_task_list == 0)
 	{
-		task_list = task;
+		g_task_list = task;
 	}
 	else
 	{
-		Task* t = task_list;
+		Task* t = g_task_list;
 		while(t->next) t = t->next;
 		t->next = task;
 	}
@@ -58,7 +58,7 @@ void insert_task(Task* task)
 
 static Task* sched_remove(uint8_t id)
 {
-	Task* prev = 0, *current = task_list;
+	Task* prev = 0, *current = g_task_list;
 
 	while(current)
 	{
@@ -78,17 +78,16 @@ static Task* sched_remove(uint8_t id)
 	return 0;
 }
 
-void kill_task(uint8_t id)
+void task_reap(Task* task)
 {
-	Task* task = sched_remove(id);
+	sched_remove(task->id);
+	
+	if(!task) dbgprintf("Tried to reap unknown task %u\n", task->id);
+}
 
-	if(task)
-	{
-		free_task_stack(task);
-		kfree(task);
-	}
-
-	else dbgprintf("Tried to kill unknown task %u\n", id);
+void kill_task(Task* task)
+{
+	task->state = TASK_ZOMBIE;
 }
 
 Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, PageDirectory* pd)
@@ -211,7 +210,7 @@ uint32_t schedule(uint32_t esp, char yield)
 {
 	CPUState* cpu = (CPUState*) esp;
 
-	if(task_list == 0)
+	if(g_task_list == 0)
 	{
 		g_current_task = idle;
 		goto ctx_switch;
@@ -219,7 +218,7 @@ uint32_t schedule(uint32_t esp, char yield)
 
 	if(g_current_task == 0)
 	{
-		g_current_task = task_list;
+		g_current_task = g_task_list;
 		goto ctx_switch;
 	}
 
@@ -231,13 +230,13 @@ uint32_t schedule(uint32_t esp, char yield)
 	}
 	else
 	{
-		g_current_task = task_list;
+		g_current_task = g_task_list;
 		goto ctx_switch;
 	}
 
 	do
 	{
-		g_current_task = g_current_task->next ? g_current_task->next : task_list;
+		g_current_task = g_current_task->next ? g_current_task->next : g_task_list;
 
 		if(g_current_task->state == TASK_READY || g_current_task->state == TASK_RUNNING)
 		{

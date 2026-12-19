@@ -143,7 +143,7 @@ void terminate_or_panic(const char* reason, CPUState* cpu)
 
 	if(task)
 	{
-		kill_task(g_current_task->id);
+		kill_task(g_current_task);
 		kprintf("%s (Task terminated)\n", reason);
 		__asm__("int $0x81");
 	}

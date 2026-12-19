@@ -1,5 +1,6 @@
 #include <process.h>
 #include <multitasking.h>
+#include <irqlock.h>
 #include <memory/paging.h>
 #include <memory/frames.h>
 #include <memory/heap.h>
@@ -11,13 +12,19 @@
 #include <fs/vfs/vfs.h>
 #include <vm.h>
 
+extern Task* g_task_list;
 extern volatile Task* g_current_task;
 extern TSS g_tss;
 
 void syscall_exit(CPUState* cpu)
 {
+	irq_lock();
 	kprintf("\nProcess exited with code %i\n", (uint32_t) cpu->ebx);
-	kill_task(g_current_task->id);
+	kill_task(g_current_task);
+
+	Task* parent = g_current_task->parent;
+	if(parent->state == TASK_WAITING && parent->wait_reason == WAIT_CHILD) parent->state = TASK_RUNNING;
+
 	__asm__("int $0x81");
 }
 
@@ -25,6 +32,52 @@ int syscall_fork(CPUState* cpu)
 {
 	uint32_t child = fork();
 	return child;
+}
+
+int syscall_waitpid(CPUState* cpu)
+{
+	int pid = cpu->ebx; //-1 = any child
+	int* stat = (int*) cpu->ecx;
+	int options = cpu->edx;
+	int has_child = 0;
+
+	for(;;)
+	{
+		uint32_t lock = irq_lock();
+
+		Task* current = g_task_list;
+		while(current)
+		{
+			if(current->parent != g_current_task) goto step;
+			if(pid > 0 && current->id != pid) goto step;
+
+			has_child = 1;
+		
+			if(current->state == TASK_ZOMBIE)
+			{
+				int cid = current->id;
+				//TODO *stat setting
+				task_reap(current);
+				irq_unlock(lock);
+				return cid;
+			}
+
+step:
+			current =  current->next;
+		}
+
+		if(!has_child)
+		{
+			irq_unlock(lock);
+			return -1;
+		}
+
+		// TODO: options: WNOHANG...
+
+		g_current_task->state = TASK_WAITING;
+		g_current_task->wait_reason = WAIT_CHILD;
+		__asm__("int $0x81");
+	}
 }
 
 int syscall_execve(CPUState* cpu)
@@ -41,7 +94,7 @@ int syscall_execve(CPUState* cpu)
 int syscall_wait4(CPUState* cpu)
 {
 	dbgprintf("UNHANDLED SYSCALL: wait4\nI'm just gonna wait4ever then...\n");
-	kill_task(g_current_task->id);
+	kill_task(g_current_task);
 	__asm__("int $0x81");
 	return 0;
 } 
@@ -145,6 +198,7 @@ int fork()
 		}
 	}
 
+	child->parent = parent;
 	insert_task(child);
 	child->state = TASK_RUNNING;
 

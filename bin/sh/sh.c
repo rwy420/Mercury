@@ -41,9 +41,9 @@ int main()
 
 		argv[argc] = 0;
 
-		uint32_t pid = fork();
+		pid_t child = fork();
 
-		if(pid == 0)
+		if(child == 0)
 		{
 			int err = execve(argv[0], argv, 0);
 			
@@ -55,7 +55,7 @@ int main()
 			exit(1); // Only do exit here once wait4 works
 		}
 
-		if(pid > 0) wait4(-1, 0, 0, 0);
+		if(child > 0) waitpid(child, 0, 0); 
 	}
 
 	return 0;

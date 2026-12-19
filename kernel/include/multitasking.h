@@ -18,8 +18,15 @@ typedef enum
 	TASK_RUNNING,
 	TASK_WAITING,
 	TASK_READY,
+	TASK_ZOMBIE,
 	TASK_TERMINATED
 } TASK_STATE;
+
+typedef enum
+{
+	WAIT_IO,
+	WAIT_CHILD
+} WAIT_REASON;
 
 typedef struct Task
 {
@@ -32,6 +39,8 @@ typedef struct Task
 	uint32_t cr3;
 	uint32_t flags;
 	TASK_STATE state;
+	WAIT_REASON wait_reason;
+	struct Task* parent;
 	struct Task* next;
 } __attribute__((packed)) Task;
 
@@ -42,11 +51,12 @@ typedef struct
 
 void tasks_init();
 void insert_task(Task* task);
+void task_reap(Task* task);
 Task* create_task(void(*entry)(), uint32_t flags, uint32_t stack_size, PageDirectory* pd);
 void free_task_stack(Task* task);
 void* task_alloc_stack(Task* task, size_t size);
 void* task_alloc_kstack(Task* task);
-void kill_task(uint8_t id);
+void kill_task(Task* task);
 uint32_t schedule(uint32_t esp, char yield);
 
 void wq_add(Task* task, WaitQueue* queue);

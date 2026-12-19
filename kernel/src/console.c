@@ -81,6 +81,7 @@ int console_read(uint32_t dev, void* buffer, size_t size)
 
 	while(ringbuffer_empty(&console_ringbuffer))
 	{
+		g_current_task->wait_reason = WAIT_IO;
 		wq_add(g_current_task, &console_queue);
 		__asm__("int $0x81");
 	}

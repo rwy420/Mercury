@@ -7,6 +7,7 @@
 
 void syscall_exit(CPUState* cpu);
 int syscall_fork(CPUState* cpu);
+int syscall_waitpid(CPUState* cpu);
 int syscall_execve(CPUState* cpu);
 int syscall_wait4(CPUState* cpu);
 
