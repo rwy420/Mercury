@@ -7,11 +7,6 @@
 
 FileDescriptor g_file_descriptors[MAX_FD_COUNT];
 
-void fd_init()
-{
-	memset(g_file_descriptors, 0, sizeof(g_file_descriptors));
-}
-
 FileDescriptor* create_fd()
 {
 	for(int i = 0; i < MAX_FD_COUNT; i++)

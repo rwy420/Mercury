@@ -29,7 +29,6 @@ typedef struct
 	VFSNode* node;
 } FileDescriptor;
 
-void fd_init();
 FileDescriptor* create_fd();
 void close_fd(int fd);
 

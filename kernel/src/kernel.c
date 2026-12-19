@@ -94,8 +94,6 @@ void v_kernel_init()
 	install_idt();
 	pit_init(250);
 	
-	fd_init();
-
 	register_syscall_handler(0x01, (syscall_t) syscall_exit);
 	register_syscall_handler(0x02, (syscall_t) syscall_fork);
 	register_syscall_handler(0x03, (syscall_t) syscall_read);
