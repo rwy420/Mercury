@@ -80,9 +80,25 @@ static Task* sched_remove(uint8_t id)
 
 void task_reap(Task* task)
 {
-	sched_remove(task->id);
-	
-	if(!task) dbgprintf("Tried to reap unknown task %u\n", task->id);
+	if(!sched_remove(task->id))
+	{
+		dbgprintf("Tried to reap unknown task %u\n", task->id);
+		return;
+	}
+
+	if(task == g_current_task)
+	{
+		dbgprintf("Tried to reap active task\n");
+		return;
+	}
+
+
+	void* kernel_stack = (void*) task->kernel_stack_top - KSTACK_SIZE;
+	kfree(kernel_stack);
+	free_task_stack(task);
+
+	//TODO free code and data
+	kfree(task);
 }
 
 void kill_task(Task* task)
@@ -200,7 +216,7 @@ void* task_alloc_kstack(Task* task)
 	// the prior task's esp. This causes a page fault since that stack is not mapped in the new cr3's PD. kmalloc is a temporary fix since the
 	// kernel stack is available from all PD's.
 
-	void* kernel_stack = kmalloc_aligned(PAGE_SIZE, KSTACK_SIZE);
+	void* kernel_stack = kmalloc( KSTACK_SIZE);
 
 	return kernel_stack;
 }
