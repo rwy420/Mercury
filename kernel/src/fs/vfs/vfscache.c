@@ -27,7 +27,6 @@ VFSNode* vfs_cache_find(FileSystem* fs, uint64_t ino)
 		if(entry->node->fs == fs && entry->node->ino == ino)
 		{
 			entry->node->refcount++;
-			dbgprintf("GOT NODE %u FROM CACHE\n", ino);
 			return entry->node;
 		}
 
@@ -82,19 +81,24 @@ void vfs_cache_put(VFSNode* node)
 		
 		int idx = vfs_cache_hash(node->ino);
 		VFSCacheEntry* entry = buckets[idx], *prev = 0;
-	
-		while(entry != 0)
-		{
-			if(entry->node->ino == node->ino)
-			{
-				if(entry->next) prev->next = entry->next;
-				else prev->next = 0;
-			}
 
+		if(entry && entry->node->ino == node->ino)
+		{
+			buckets[idx] = entry->next;
+			kfree(node);
+			kfree(entry);
+			return;
+		}
+
+		while(entry && entry->node->ino != node->ino)
+		{
 			prev = entry;
 			entry = entry->next;
-		}	
-	
+		}
+
+		prev->next = entry->next;
+
+		kfree(entry);
 		kfree(node);
 	}
 }

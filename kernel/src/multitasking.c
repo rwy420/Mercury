@@ -56,31 +56,29 @@ void insert_task(Task* task)
 	}
 }
 
-static Task* sched_remove(uint8_t id)
+static int sched_remove(uint8_t id)
 {
 	Task* prev = 0, *current = g_task_list;
 
-	while(current)
+	// Can safely assume that pid 0 won't be removed
+	while(current && current->id != id)
 	{
-		if(current->id == id)
-		{
-			// There always will be a prev since task 0 / init won't get removed
-			if(current->next) prev->next = current->next;
-			else prev->next = 0;
-
-			return current;
-		}
-
 		prev = current;
 		current = current->next;
 	}
 
-	return 0;
+	if(current)
+	{
+		prev->next = current->next;
+		return 0;
+	}
+
+	return -1;
 }
 
 void task_reap(Task* task)
 {
-	if(!sched_remove(task->id))
+	if(sched_remove(task->id) < 0)
 	{
 		dbgprintf("Tried to reap unknown task %u\n", task->id);
 		return;

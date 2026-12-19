@@ -52,7 +52,7 @@ VFSNode* fat32_lookup(VFSNode* dir, const char* n/*name*/)
 		
 			uint64_t result_ino = fat32_get_ino(result_entry);
 			result = vfs_cache_find(dir->fs, result_ino);
-			
+
 			if(!result) 
 			{
 				result = kmalloc(sizeof(VFSNode));
@@ -68,13 +68,13 @@ VFSNode* fat32_lookup(VFSNode* dir, const char* n/*name*/)
 				vfs_cache_insert(result, result_ino);
 			}
 
-			break;
+			kfree(cluster_buffer);
+			return result;
 		}
 	}
 
 	kfree(cluster_buffer);
-
-	return result;
+	return 0;
 }
 
 int fat32_read_dir(VFSNode* node, DirEnt* buffer, size_t length)

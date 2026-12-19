@@ -76,8 +76,9 @@ int syscall_open(CPUState* cpu)
 {
 	char* filename = (char*) cpu->ebx;
 	int flags = cpu->ecx;
+	int fd = vfs_open(filename);
 
-	return vfs_open(filename);
+	return fd; 
 }
 
 int syscall_close(CPUState* cpu)

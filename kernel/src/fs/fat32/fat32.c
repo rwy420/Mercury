@@ -1,5 +1,3 @@
-#include "printf.h"
-#include "vm.h"
 #include <fs/fat32/fat32.h>
 #include <memory/heap.h>
 #include <fs/fat/fat.h>
@@ -97,7 +95,7 @@ int fat32_read(VFSNode* node, void* buffer, uint32_t offset, size_t length)
 	uint32_t current_cluster = fat_dir_entry_to_cluster(dir_entry);
 	uint32_t sector_offset = offset / 512;
 	uint32_t sector_offset_start = offset % 512;
-	uint32_t bytes_read = 0;
+	size_t bytes_read = 0;
 	uint32_t sectors_current_cluster = 0;
 
 	uint8_t sector_buffer[512];
@@ -124,7 +122,7 @@ int fat32_read(VFSNode* node, void* buffer, uint32_t offset, size_t length)
 		sectors_current_cluster++;	
 	}
 
-	return 0;
+	return bytes_read;
 }
 
 int fat32_write(VFSNode* node, void* buffer, uint32_t offset, size_t length)
