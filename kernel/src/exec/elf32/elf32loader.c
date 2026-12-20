@@ -1,3 +1,4 @@
+#include "vm.h"
 #include <exec/elf32/elf32loader.h>
 #include <exec/elf32/elf32.h>
 #include <exec/elf32/elf32dyn.h>
@@ -49,7 +50,7 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 	
 	if(!frames) return 0;
 
-	map_area(load_info->pd, frames, (void*) min_vaddr, num_frames, PTE_PRESENT |
+	map_area(load_info->mm->pd, frames, (void*) min_vaddr, num_frames, PTE_PRESENT |
 			PTE_RW | PTE_USER);
 
 	for (int i = 0; i < hdr->e_phnum; ++i)
@@ -65,7 +66,7 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 		switch(phdr[i].p_type)
 		{
 			case PT_LOAD:				
-				copy_to_pd(load_info->pd, psegment, vaddr, phdr[i].p_filesz);
+				copy_to_pd(load_info->mm->pd, psegment, vaddr, phdr[i].p_filesz);
 				break;
 			case PT_DYNAMIC:
 				int err = elf32_handle_ptdynamic(&phdr[i], load_info);
@@ -79,7 +80,7 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 	return total_size;
 }
 
-Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, PageDirectory* pd, Elf32_Load_Info* parent)
+Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, MM* mm, Elf32_Load_Info* parent)
 {
 	Elf32_Load_Info* load_info = kmalloc(sizeof(Elf32_Load_Info));
 	if(!load_info) return 0;
@@ -87,7 +88,7 @@ Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, PageDirectory* pd, E
 
 	if(parent)
 	{
-		pd = parent->pd;
+		mm = parent->mm;
 		load_info->parent = parent;
 	}
 	else load_info->next_obj = EXEC_OBJ_VADDR; 
@@ -103,7 +104,7 @@ Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, PageDirectory* pd, E
     	}
 
 	load_info->image = elf_start;
-	load_info->pd = pd;
+	load_info->mm = mm;
 
    	switch(hdr->e_type)
 	{

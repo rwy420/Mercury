@@ -1,3 +1,4 @@
+#include "memory/mm.h"
 #include <process.h>
 #include <multitasking.h>
 #include <irqlock.h>
@@ -104,7 +105,7 @@ static void setup_task_stack(Task* task, const char** argv, const char** envp)
 	// TODO: envp passing
 	if(!argv) return;
 
-	void* stack = kmap((void*) virtual_to_physical_pd((PageDirectory*) task->cr3, (void*) USER_STACK_VADDR + 
+	void* stack = kmap((void*) virtual_to_physical_pd(task->mm->pd, (void*) USER_STACK_VADDR + 
 				task->stack_size - PAGE_SIZE));
 	stack += task->esp & 0xFFF;
 	uint32_t* argc = stack;
@@ -133,12 +134,12 @@ static void setup_task_stack(Task* task, const char** argv, const char** envp)
 pid_t fork()
 {
 	const Task* parent = g_current_task;
-	const PageDirectory* parent_pd = (const PageDirectory*) parent->cr3;
+	const MM* parent_mm = parent->mm;
 	const CPUState* parent_cpu = (CPUState*) parent->kernel_esp;
 	Task* child = kmalloc(sizeof(Task));
 	memset(child, 0, sizeof(Task));
 
-	child->cr3 = virtual_to_physical(create_kernel_pd());
+	child->mm = mm_create(parent->mm->flags);
 	
 	void* kernel_stack = task_alloc_kstack(child);
 
@@ -169,7 +170,7 @@ pid_t fork()
 
 	for(int pdi = 1; pdi < PD_INDEX(KERNEL_VADDR); pdi++)
 	{
-		uint32_t entry = parent_pd->entries[pdi];
+		uint32_t entry = parent_mm->pd->entries[pdi];
 
 		if(!(entry & PDE_PRESENT)) continue;
 
@@ -194,7 +195,7 @@ pid_t fork()
 
 			void* temp = kmap((void*) page);
 				
-			map_page_pd_flags((PageDirectory*) child->cr3, page, (void*) virt,
+			map_page_pd_flags(child->mm->pd, page, (void*) virt,
 					PTE_PRESENT | PTE_RW | PTE_USER);
 
 			memcpy(temp, (void*) virt, PAGE_SIZE);
@@ -218,7 +219,9 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	int file = open(path);
 	if(file < 0) return -1;
 
-	task.cr3 = virtual_to_physical(create_kernel_pd());
+	task.mm = mm_create(0);
+
+	if(!task.mm) return -1;
 
 	ssize_t file_size = get_size(file);
 	if(file_size < 0) return -1;
@@ -227,7 +230,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	ssize_t nread = read(file, file_buffer, file_size);
 	if(nread < file_size) return -1;
 
-	Elf32_Load_Info* load_info = elf32_load(file_buffer, file_size, (PageDirectory*) task.cr3, 0);
+	Elf32_Load_Info* load_info = elf32_load(file_buffer, file_size, task.mm, 0);
 	if(!load_info) return -1; //TODO: error handling, memory free'ing
 
 	close(file);
@@ -249,7 +252,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	task.kernel_esp = (uint32_t) cpu_state;
 
 	uint32_t esp = ((uint32_t) USER_STACK_VADDR) + task.stack_size - 0x200; // Make space for argv and argc FIXME potentially
-	copy_to_pd((PageDirectory*) task.cr3, &esp, &cpu_state->eip, sizeof(uint32_t));
+	copy_to_pd(task.mm->pd, &esp, &cpu_state->eip, sizeof(uint32_t));
 
 	task.esp = esp;
 
@@ -262,7 +265,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	__asm__ volatile("cli");
 	memcpy(g_current_task, &task, sizeof(Task));
 	g_tss.esp0 = task.kernel_stack_top;
-	execve_leave((uint32_t) entry, task.esp, task.cr3, task.kernel_stack_top);
+	execve_leave((uint32_t) entry, task.esp, (uint32_t) task.mm->pd, task.kernel_stack_top);
 
 	return -1;
 }
@@ -277,11 +280,11 @@ pid_t process_create(const char* path, int argc, char** argv)
 	ssize_t nread = read(file, buffer, file_size);
 	if(nread < file_size) return -1;
 
-	PageDirectory* pd = (PageDirectory*) virtual_to_physical(create_kernel_pd());
-	
-	void (*entry)() = elf32_load(buffer, file_size, pd, 0)->entry;
+	MM* mm = mm_create(0);
+
+	void (*entry)() = elf32_load(buffer, file_size, mm, 0)->entry;
 	if(!entry) return -1;
-	Task* task = create_task(entry, 0, 0x1000, pd);
+	Task* task = create_task(entry, 0, 0x1000, mm);
 
 	//FIXME setup_task_stack(task, argc, argv, 0);
 

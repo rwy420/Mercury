@@ -208,9 +208,9 @@ BAR* pci_get_bar(uint16_t bus, uint16_t device, uint16_t function, uint16_t bar)
 
 	uint32_t bar_value = pci_read32(bus, device, function, bar_offset);
 
-	if(bar_value & IO)
+	if(bar_value & BAR_IO)
 	{
-		result->type = IO;
+		result->type = BAR_IO;
 		result->address = bar_value & ~0x3;
 		result->prefetchable = 0;
 		result->is_64bit = 0;
@@ -222,7 +222,7 @@ BAR* pci_get_bar(uint16_t bus, uint16_t device, uint16_t function, uint16_t bar)
 	}
 	else
 	{
-		result->type = MM;
+		result->type = BAR_MM;
 		result->prefetchable = (bar_value >> 3) & 0x1;
 		uint8_t type = (bar_value >> 1) & 0x3;
 

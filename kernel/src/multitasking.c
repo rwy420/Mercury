@@ -1,3 +1,4 @@
+#include "memory/mm.h"
 #include <thread.h>
 #include <panic.h>
 #include <memory/paging.h>
@@ -104,7 +105,7 @@ void kill_task(Task* task)
 	task->state = TASK_ZOMBIE;
 }
 
-Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, PageDirectory* pd)
+Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
 {
 	if(next_pid > MAX_TASKS) return 0;
 	if(stack_size == 0) stack_size = PAGE_SIZE;
@@ -114,20 +115,7 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, PageDirecto
 	memset(task, 0, sizeof(Task));	
 
 	task->flags = flags;
-
-	if(pd == 0 && flags & TASK_KERNEL)
-	{
-		task->cr3 = (uint32_t) g_kernel_pd;
-	}
-	else if(pd == 0 && !(flags & TASK_KERNEL))
-	{
-		kprintf("<Mercury> Can't create non-kernel task with zero PD\n");
-		return 0;
-	}
-	else
-	{
-		task->cr3 = (uint32_t) pd;
-	}
+	task->mm = mm;
 
 	void* kernel_stack = task_alloc_kstack(task);
 
@@ -184,7 +172,7 @@ void free_task_stack(Task* task)
 	free_pages(g_kernel_pd, stack, task->stack_size / FRAME_SIZE);
 		
 	//unmap_area((PageDirectory*) task->cr3, kernel_stack, 4);
-	unmap_area((PageDirectory*) task->cr3, (void*) USER_STACK_VADDR, task->stack_size / FRAME_SIZE);
+	unmap_area(task->mm->pd, (void*) USER_STACK_VADDR, task->stack_size / FRAME_SIZE);
 }
 
 void* task_alloc_stack(Task* task, size_t size)
@@ -193,7 +181,7 @@ void* task_alloc_stack(Task* task, size_t size)
 
 	if(!stack) return 0;
 
-	map_area((PageDirectory*) task->cr3, stack, (void*) USER_STACK_VADDR, size / FRAME_SIZE,
+	map_area(task->mm->pd, stack, (void*) USER_STACK_VADDR, size / FRAME_SIZE,
 			PTE_PRESENT | PTE_RW | PTE_USER);
 	
 	return stack;
@@ -239,7 +227,7 @@ uint32_t schedule(uint32_t esp, char yield)
 
 	if(!yield)
 	{
-		if(g_current_task->cr3 != (uint32_t) g_kernel_pd && cpu->cs == KERNEL_CODE_SEGMENT) goto ctx_switch;
+		if(!(g_current_task->mm->flags & MM_KERNEL) && cpu->cs == KERNEL_CODE_SEGMENT) goto ctx_switch;
 	}
 	else
 	{
@@ -264,7 +252,7 @@ ctx_switch:
 			}
 
 			g_tss.esp0 = g_current_task->kernel_stack_top;
-			__asm__ volatile("movl %%EAX, %%CR3" : : "a" (g_current_task->cr3));
+			__asm__ volatile("movl %%EAX, %%CR3" : : "a" ((uint32_t) g_current_task->mm->pd));
 			
 			return (uint32_t) g_current_task->kernel_esp;
 		}

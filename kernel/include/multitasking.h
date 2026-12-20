@@ -7,6 +7,7 @@
 #include <memory/paging.h>
 #include <types.h>
 #include <hardware/interrupts.h>
+#include <memory/mm.h>
 
 typedef enum
 {
@@ -31,12 +32,12 @@ typedef enum
 typedef struct Task
 {
 	pid_t pid;
+	MM* mm;
 	uint32_t esp;
 	uint32_t stack_top;
 	uint32_t stack_size;
 	uint32_t kernel_esp;
 	uint32_t kernel_stack_top;
-	uint32_t cr3;
 	uint32_t flags;
 	TASK_STATE state;
 	WAIT_REASON wait_reason;
@@ -52,7 +53,7 @@ typedef struct
 void tasks_init();
 void insert_task(Task* task);
 void task_reap(Task* task);
-Task* create_task(void(*entry)(), uint32_t flags, uint32_t stack_size, PageDirectory* pd);
+Task* create_task(void(*entry)(), uint32_t flags, uint32_t stack_size, MM* mm);
 void free_task_stack(Task* task);
 void* task_alloc_stack(Task* task, size_t size);
 void* task_alloc_kstack(Task* task);

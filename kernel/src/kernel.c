@@ -144,7 +144,8 @@ void v_kernel_init()
 	
 	tasks_init();
 
-	kthread_create("init", kthread_init);
+	if(!kthread_create("init", kthread_init)) panic("Could not create init process", 0);
+
 	pit_set_schedule(1);
 
 	while(1);

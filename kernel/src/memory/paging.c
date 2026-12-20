@@ -21,22 +21,6 @@ void set_pd(PageDirectory* pd)
 	__asm__ volatile("movl %%EAX, %%CR3" : : "a" (current_pd));
 }
 
-PageDirectory* create_kernel_pd()
-{
-    PageDirectory* directory = (PageDirectory*) virtual_to_physical(kmalloc_aligned(PAGE_SIZE, sizeof(PageDirectory)));
-	if(!directory) return 0;
-	memset(directory, 0, sizeof(PageDirectory));
-
-	//TODO: start i at 3GB and fix sections where this would cause problems.
-	directory->entries[0] = g_kernel_pd->entries[0];
-	for(int i = PD_INDEX(KERNEL_VADDR); i < 1024; i++)
-	{
-		directory->entries[i] = g_kernel_pd->entries[i];
-	}
-
-	return directory;
-}
-
 uint32_t virtual_to_physical(void* v_address)
 {
 	return virtual_to_physical_pd(current_pd, v_address);

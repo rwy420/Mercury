@@ -8,9 +8,9 @@
 
 typedef enum 
 {
-	INVALID,
-	MM,
-	IO
+	BAR_INVALID,
+	BAR_MM,
+	BAR_IO
 } BAR_TYPE;
 
 typedef struct
