@@ -123,52 +123,6 @@ void unmap_area(PageDirectory* pd, void* v_address, size_t num_pages)
 	}
 }
 
-void* alloc_page(PageDirectory* pd, int flags)
-{
-	void* result = alloc_frame();
-	if(!result) return 0;
-
-	if(!flags) flags = PTE_PRESENT | PTE_RW;
-
-	map_page_pd_flags(pd, result, result, flags);
-
-	return result;
-}
-
-void free_page(PageDirectory* pd, void* page)
-{
-	free_frame(page);
-	unmap(pd, page);
-}
-
-void* alloc_pages(PageDirectory* pd, size_t num, int flags)
-{
-	void* result = alloc_frames(num);
-
-	if(!result) return 0;
-
-	if(!flags) flags = PTE_PRESENT | PTE_RW;
-
-	for(int i = 0; i < num; i++)
-	{
-		void* frame = (void*) result + i * FRAME_SIZE;
-		map_page_pd_flags(pd, frame, frame, flags);
-	}
-
-	return result;
-}
-
-void free_pages(PageDirectory* pd, void* pages, size_t num)
-{
-	free_frames(pages, num);
-
-	for(int i = 0; i < num; i++)
-	{
-		void* frame = (void*) pages + i * FRAME_SIZE;
-		unmap(pd, frame);
-	}
-}
-
 void paging_init()
 {
 	g_kernel_pd = &kernel_pd;

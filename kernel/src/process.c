@@ -188,16 +188,12 @@ pid_t fork()
 			uint32_t virt = v_base + pti * PAGE_SIZE;
 			uint32_t phys = entry & PTE_FRAME;
 
-			void* page = alloc_frame();
-
+			void* page = mm_alloc_page(child->mm, (void*) virt, PTE_PRESENT | PTE_RW | PTE_USER);
+			
 			//FIXME ugly special case
 			if(virt == USER_STACK_VADDR + child->stack_size - PAGE_SIZE) child->stack_top = (uint32_t) page;
 
-			void* temp = kmap((void*) page);
-				
-			map_page_pd_flags(child->mm->pd, page, (void*) virt,
-					PTE_PRESENT | PTE_RW | PTE_USER);
-
+			void* temp = kmap((void*) page);	
 			memcpy(temp, (void*) virt, PAGE_SIZE);
 			kunmap(temp);
 		}

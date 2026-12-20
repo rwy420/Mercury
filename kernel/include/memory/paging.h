@@ -68,11 +68,6 @@ void unmap(PageDirectory* pd, void* v_address);
 void map_area(PageDirectory* pd, void* p_address, void* v_address, size_t num_pages, int flags);
 void unmap_area(PageDirectory* pd, void* v_address, size_t num_pages);
 
-void* alloc_page(PageDirectory* pd, int flags);
-void free_page(PageDirectory* pd, void* page);
-void* alloc_pages(PageDirectory* pd, size_t num, int flags);
-void free_pages(PageDirectory* pd, void* pages, size_t num);
-
 void paging_init();
 
 #endif 
