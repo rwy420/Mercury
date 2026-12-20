@@ -252,7 +252,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	task.kernel_esp = (uint32_t) cpu_state;
 
 	uint32_t esp = ((uint32_t) USER_STACK_VADDR) + task.stack_size - 0x200; // Make space for argv and argc FIXME potentially
-	copy_to_pd(task.mm->pd, &esp, &cpu_state->eip, sizeof(uint32_t));
+	copy_to_mm(task.mm, &esp, &cpu_state->eip, sizeof(uint32_t));
 
 	task.esp = esp;
 

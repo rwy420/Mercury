@@ -66,7 +66,7 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 		switch(phdr[i].p_type)
 		{
 			case PT_LOAD:				
-				copy_to_pd(load_info->mm->pd, psegment, vaddr, phdr[i].p_filesz);
+				copy_to_mm(load_info->mm, psegment, vaddr, phdr[i].p_filesz);
 				break;
 			case PT_DYNAMIC:
 				int err = elf32_handle_ptdynamic(&phdr[i], load_info);

@@ -2,8 +2,8 @@
 #include <memory/common.h>
 #include <memory/layout.h>
 #include <memory/heap.h>
-
-#include <vm.h>
+#include <memory/kmap.h>
+#include <math.h>
 
 extern PageDirectory* g_kernel_pd;
 
@@ -54,4 +54,47 @@ void mm_destory(MM* mm)
 	}
 
 	kfree(mm);
+}
+
+void copy_from_mm(MM* target, void* buffer, uint32_t src, size_t size)
+{
+	size_t offset = 0;
+
+	while(offset < size)
+	{
+		void* s = (void*) src + offset;
+
+		size_t page_off = ((uint32_t) s) & (PAGE_SIZE - 1);
+		size_t chunk = min(PAGE_SIZE - page_off, size - offset);
+
+		uint32_t phys = virtual_to_physical_pd(target->pd, s);
+		void* slot = kmap((void*) phys);
+
+		memcpy(buffer + offset, (char*) slot + page_off, chunk);
+
+		kunmap(slot);
+		offset += chunk;
+	}
+}
+
+void copy_to_mm(MM* target, void* src, void* dest, size_t size)
+{
+	size_t offset = 0;
+	const char* s = (const char*) src;
+
+	while(offset < size)
+	{
+		char* d = (char*) dest + offset;
+
+		size_t page_off = ((uint32_t) d) & (PAGE_SIZE - 1);
+		size_t chunk = min(PAGE_SIZE - page_off, size - offset);
+
+		uint32_t phys = virtual_to_physical_pd(target->pd, d);
+		void* slot = kmap((void*) phys);
+
+		memcpy((char*) slot + page_off, s + offset, chunk);
+
+		kunmap(slot);
+		offset += chunk;
+	}
 }

@@ -100,7 +100,7 @@ int elf32_relocate_sym(Elf32_Rel* rel, Elf32_Load_Info* load_info)
 	
 	uint32_t target_vaddr = load_info->offset + rel->r_offset;
 	uint32_t* target;
-	copy_from_pd(load_info->mm->pd, target, target_vaddr, sizeof(uint32_t*));
+	copy_from_mm(load_info->mm, target, target_vaddr, sizeof(uint32_t*));
 
 	switch(type)
 	{
@@ -125,7 +125,7 @@ int elf32_relocate_sym(Elf32_Rel* rel, Elf32_Load_Info* load_info)
 			break;
 	}
 
-	copy_to_pd(load_info->mm->pd, target, (void*) target_vaddr, sizeof(uint32_t*));
+	copy_to_mm(load_info->mm, target, (void*) target_vaddr, sizeof(uint32_t*));
 
 	return 0;
 }

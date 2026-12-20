@@ -75,7 +75,4 @@ void free_pages(PageDirectory* pd, void* pages, size_t num);
 
 void paging_init();
 
-void copy_from_pd(PageDirectory* target, void* buffer, uint32_t src, size_t size);
-void copy_to_pd(PageDirectory* target, void* src, void* dest, size_t size);
-
 #endif 
