@@ -28,15 +28,15 @@ void syscall_exit(CPUState* cpu)
 	__asm__("int $0x81");
 }
 
-int syscall_fork(CPUState* cpu)
+pid_t syscall_fork(CPUState* cpu)
 {
-	uint32_t child = fork();
+	pid_t child = fork();
 	return child;
 }
 
 int syscall_waitpid(CPUState* cpu)
 {
-	int pid = cpu->ebx; //-1 = any child
+	pid_t pid = cpu->ebx; //-1 = any child
 	int* stat = (int*) cpu->ecx;
 	int options = cpu->edx;
 	int has_child = 0;
@@ -49,17 +49,17 @@ int syscall_waitpid(CPUState* cpu)
 		while(current)
 		{
 			if(current->parent != g_current_task) goto step;
-			if(pid > 0 && current->id != pid) goto step;
+			if(pid > 0 && current->pid != pid) goto step;
 
 			has_child = 1;
 		
 			if(current->state == TASK_ZOMBIE)
 			{
-				int cid = current->id;
+				pid_t c_pid = current->pid;
 				//TODO *stat setting
 				task_reap(current);
 				irq_unlock(lock);
-				return cid;
+				return c_pid;
 			}
 
 step:
@@ -130,7 +130,7 @@ static void setup_task_stack(Task* task, const char** argv, const char** envp)
 }
 
 //TODO: COW
-int fork()
+pid_t fork()
 {
 	const Task* parent = g_current_task;
 	const PageDirectory* parent_pd = (const PageDirectory*) parent->cr3;
@@ -206,33 +206,7 @@ int fork()
 	insert_task(child);
 	child->state = TASK_RUNNING;
 
-	return child->id;
-}
-
-int process_create(const char* path, int argc, char** argv)
-{
-	int file = open(path);
-	if(file < 0) return -1;
-	ssize_t file_size = get_size(file);
-	if(file_size < 0) return -1;
-	char* buffer = kmalloc(file_size);
-	ssize_t nread = read(file, buffer, file_size);
-	if(nread < file_size) return -1;
-
-	PageDirectory* pd = (PageDirectory*) virtual_to_physical(create_kernel_pd());
-	
-	void (*entry)() = elf32_load(buffer, file_size, pd, 0)->entry;
-	if(!entry) return -1;
-	Task* task = create_task(entry, 0, 0x1000, pd);
-
-	//FIXME setup_task_stack(task, argc, argv, 0);
-
-	kfree(buffer);
-	close(file);
-
-	task->state = TASK_RUNNING;
-
-	return 0;
+	return child->pid;
 }
 
 int execve(const char* path, const char* argv[], const char* envp[])
@@ -291,4 +265,30 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	execve_leave((uint32_t) entry, task.esp, task.cr3, task.kernel_stack_top);
 
 	return -1;
+}
+
+pid_t process_create(const char* path, int argc, char** argv)
+{
+	int file = open(path);
+	if(file < 0) return -1;
+	ssize_t file_size = get_size(file);
+	if(file_size < 0) return -1;
+	char* buffer = kmalloc(file_size);
+	ssize_t nread = read(file, buffer, file_size);
+	if(nread < file_size) return -1;
+
+	PageDirectory* pd = (PageDirectory*) virtual_to_physical(create_kernel_pd());
+	
+	void (*entry)() = elf32_load(buffer, file_size, pd, 0)->entry;
+	if(!entry) return -1;
+	Task* task = create_task(entry, 0, 0x1000, pd);
+
+	//FIXME setup_task_stack(task, argc, argv, 0);
+
+	kfree(buffer);
+	close(file);
+
+	task->state = TASK_RUNNING;
+
+	return task->pid;
 }

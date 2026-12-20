@@ -30,7 +30,7 @@ typedef enum
 
 typedef struct Task
 {
-	uint8_t id;
+	pid_t pid;
 	uint32_t esp;
 	uint32_t stack_top;
 	uint32_t stack_size;

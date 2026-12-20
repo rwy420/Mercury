@@ -18,7 +18,7 @@
 Task* g_task_list;
 volatile Task* g_current_task;
 
-uint32_t next_id = 0;
+pid_t next_pid = 0;
 
 extern TSS g_tss;
 extern PageDirectory* g_kernel_pd;
@@ -41,7 +41,7 @@ void tasks_init()
 
 void insert_task(Task* task)
 {
-	if(!task->id) task->id = next_id++;
+	if(!task->pid) task->pid = next_pid++;
 	task->next = 0;
 
 	if(g_task_list == 0)
@@ -56,12 +56,12 @@ void insert_task(Task* task)
 	}
 }
 
-static int sched_remove(uint8_t id)
+static int sched_remove(pid_t pid)
 {
 	Task* prev = 0, *current = g_task_list;
 
 	// Can safely assume that pid 0 won't be removed
-	while(current && current->id != id)
+	while(current && current->pid != pid)
 	{
 		prev = current;
 		current = current->next;
@@ -78,9 +78,9 @@ static int sched_remove(uint8_t id)
 
 void task_reap(Task* task)
 {
-	if(sched_remove(task->id) < 0)
+	if(sched_remove(task->pid) < 0)
 	{
-		dbgprintf("Tried to reap unknown task %u\n", task->id);
+		dbgprintf("Tried to reap unknown task %u\n", task->pid);
 		return;
 	}
 
@@ -106,7 +106,7 @@ void kill_task(Task* task)
 
 Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, PageDirectory* pd)
 {
-	if(next_id > MAX_TASKS) return 0;
+	if(next_pid > MAX_TASKS) return 0;
 	if(stack_size == 0) stack_size = PAGE_SIZE;
 	
 	Task* task = (Task*) kmalloc(sizeof(Task));
@@ -276,7 +276,7 @@ ctx_switch:
 
 void wq_add(Task* task, WaitQueue* queue)
 {
-	sched_remove(task->id);
+	sched_remove(task->pid);
 
 	task->state = TASK_TERMINATED;
 
