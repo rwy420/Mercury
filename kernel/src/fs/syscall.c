@@ -5,44 +5,31 @@ extern FileDescriptor g_file_descriptors[MAX_FD_COUNT];
 
 size_t syscall_read(CPUState* cpu)
 {
-	uint32_t fd_idx = cpu->ebx;
-	if(fd_idx > MAX_FD_COUNT) return 0;
-
+	uint32_t fd = cpu->ebx;
 	char* buffer = (char*) cpu->ecx;
 	size_t length = cpu->edx;
 
-	FileDescriptor* fd = &g_file_descriptors[fd_idx];
+	size_t bytes = read(fd, buffer, length);
 
-	if(!fd) return 0; //TODO: ERRORS
-	if(!fd->node->fs->ops || !fd->node->fs->ops->read) return 0;
-
-	size_t read = fd->node->fs->ops->read(fd->node, buffer, fd->offset, length);
-
-	return read;
+	return bytes;
 }
 
 size_t syscall_write(CPUState* cpu)
 {
-	uint32_t fd_idx = cpu->ebx;
-	if(fd_idx > MAX_FD_COUNT) return 0;
-
+	uint32_t fd = cpu->ebx;
 	char* buffer = (char*) cpu->ecx;
 	size_t length = cpu->edx;
 
-	FileDescriptor* fd = &g_file_descriptors[fd_idx];
+	size_t bytes = write(fd, buffer, length);
 
-	if(!fd) return 0; //TODO: ERRORS
-	if(!fd->node->fs->ops || !fd->node->fs->ops->write) return 0;
-
-	fd->node->fs->ops->write(fd->node, buffer, fd->offset, length);
-
-	return length; //TODO
+	return bytes;
 }
 
 int syscall_open(CPUState* cpu)
 {
 	char* filename = (char*) cpu->ebx;
 	int flags = cpu->ecx;
+
 	int fd = open(filename);
 
 	return fd; 
@@ -50,10 +37,9 @@ int syscall_open(CPUState* cpu)
 
 int syscall_close(CPUState* cpu)
 {
-	//TODO
 	uint32_t fd = cpu->ebx;
 
-	return 0;
+	return -1;
 }
 
 int syscall_lseek(CPUState* cpu)

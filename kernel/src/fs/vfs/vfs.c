@@ -110,7 +110,7 @@ size_t read(int fd, void* buffer, size_t length)
 {
 	if(fd > MAX_FD_COUNT) return -1;
 	FileDescriptor* file = &g_file_descriptors[fd];
-	if(!fd) return -1;
+	if(!file) return -1;
 
 	if(file->node->fs->ops->read) return file->node->fs->ops->read(file->node, buffer, file->offset, length);
 	else return -1;
@@ -118,14 +118,19 @@ size_t read(int fd, void* buffer, size_t length)
 
 size_t write(int fd, void* buffer, size_t length)
 {
-	return 0;
+	if(fd > MAX_FD_COUNT) return -1;
+	FileDescriptor* file = &g_file_descriptors[fd];
+	if(!file) return -1;
+
+	if(file->node->fs->ops->write) return file->node->fs->ops->write(file->node, buffer, file->offset, length);
+	else return -1;
 }
 
 int close(int fd)
 {
 	if(fd > MAX_FD_COUNT) return -1;
 	FileDescriptor* file = &g_file_descriptors[fd];
-	if(!fd) return -1;
+	if(!file) return -1;
 
 	vfs_cache_put(file->node);
 	if(file->node->fs->ops->close) return file->node->fs->ops->close(file->node);
