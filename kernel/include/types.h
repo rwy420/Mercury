@@ -1,7 +1,6 @@
 #ifndef __MERCURY__TYPES_H
 #define __MERCURY__TYPES_H
 
-// TODO: use these everywhere
 #define ALIGN_DOWN(value, alignment) ((value) & ~((alignment) - 1))
 #define ALIGN_UP(value, alignment) (((value) + (alignment) - 1) & ~((alignment) - 1))
 
@@ -18,5 +17,6 @@ typedef long long int64_t;
 typedef unsigned long long uint64_t;
 
 typedef uint32_t size_t;
+typedef int32_t ssize_t;
 
 #endif

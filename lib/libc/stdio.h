@@ -10,9 +10,9 @@ typedef enum
 	SEEK_END
 } SEEK_WHENCE;
 
-size_t read(int fd, const char* buffer, size_t length);
-size_t write(int fd, const char* buffer, size_t length);
-int open(const char* path, int flags/*TODO*/);
+ssize_t read(int fd, const char* buffer, size_t length);
+ssize_t write(int fd, const char* buffer, size_t length);
+int open(const char* path, int flags);
 int close(int fd);
 uint32_t lseek(int fd, uint32_t offset, int whence);
 

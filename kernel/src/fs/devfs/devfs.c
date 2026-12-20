@@ -13,10 +13,10 @@ static VFSNode devfs_root;
 static FileSystem devfs_instance;
 
 static VFSNode* devfs_lookup(VFSNode* dir, const char* name);
-static size_t devfs_read(VFSNode* node, void* buffer, size_t offset, size_t length);
-static size_t devfs_write(VFSNode* node, void* buffer, size_t offset, size_t length);
+static ssize_t devfs_read(VFSNode* node, void* buffer, size_t offset, size_t length);
+static ssize_t devfs_write(VFSNode* node, void* buffer, size_t offset, size_t length);
 static int devfs_open(VFSNode* node);
-static size_t devfs_read_dir(VFSNode* node, DirEnt* buffer, size_t length);
+static ssize_t devfs_read_dir(VFSNode* node, DirEnt* buffer, size_t length);
 
 extern Device* g_devices[];
 extern int g_device_num; 
@@ -81,10 +81,10 @@ int devfs_open(VFSNode* node)
 	return 0;
 }
 
-size_t devfs_read(VFSNode* node, void* buffer, size_t offset, size_t length)
+ssize_t devfs_read(VFSNode* node, void* buffer, size_t offset, size_t length)
 {
 	Device* dev = node->fs_object;
-	int result = 0;
+	ssize_t result = 0;
 
 	if(dev->attributes == 0x02)
 	{
@@ -99,7 +99,7 @@ size_t devfs_read(VFSNode* node, void* buffer, size_t offset, size_t length)
 	return result;
 }
 
-size_t devfs_write(VFSNode* node, void* buffer, size_t offset, size_t length)
+ssize_t devfs_write(VFSNode* node, void* buffer, size_t offset, size_t length)
 {
 	Device* dev = node->fs_object;
 
@@ -117,9 +117,9 @@ size_t devfs_write(VFSNode* node, void* buffer, size_t offset, size_t length)
 	return 0;
 }
 
-size_t devfs_read_dir(VFSNode* node, DirEnt* buffer, size_t count)
+ssize_t devfs_read_dir(VFSNode* node, DirEnt* buffer, size_t count)
 {
-	size_t nread = 0, current_dirent_size = 0;
+	ssize_t nread = 0, current_dirent_size = 0;
 	Device* current_dev = 0;
 	DirEnt* current_dirent = buffer;
 

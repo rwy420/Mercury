@@ -1,4 +1,3 @@
-#include "vm.h"
 #include <exec/elf32/elf32loader.h>
 #include <exec/elf32/elf32.h>
 #include <exec/elf32/elf32dyn.h>
@@ -94,14 +93,14 @@ Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, PageDirectory* pd, E
 	else load_info->next_obj = EXEC_OBJ_VADDR; 
 
 	Elf32_Ehdr* hdr = (Elf32_Ehdr*) elf_start;
-    Elf32_Phdr* phdr = (Elf32_Phdr*)(elf_start + hdr->e_phoff);
-    Elf32_Shdr* shdr = (Elf32_Shdr*)(elf_start + hdr->e_shoff);
+    	Elf32_Phdr* phdr = (Elf32_Phdr*)(elf_start + hdr->e_phoff);
+	Elf32_Shdr* shdr = (Elf32_Shdr*)(elf_start + hdr->e_shoff);
 
 	if (!is_elf_image(hdr))
-    {
-        kprintf("<ELF> Invalid ELF image\n");
-        return 0;
-    }
+	{
+        	kprintf("<ELF> Invalid ELF image\n");
+      		return 0;
+    	}
 
 	load_info->image = elf_start;
 	load_info->pd = pd;

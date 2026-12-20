@@ -12,7 +12,7 @@ int main()
 	for(;;)
 	{
 		write(1, "# ", 2);
-		size_t len = read(0, command, MAX_COMMAND_LEN - 1);
+		ssize_t len = read(0, command, MAX_COMMAND_LEN - 1);
 
 		if(len <= 0) continue;
 

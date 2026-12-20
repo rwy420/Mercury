@@ -14,6 +14,7 @@ typedef long long int64_t;
 typedef unsigned long long uint64_t;
 
 typedef uint32_t size_t;
+typedef int32_t ssize_t;
 typedef uint32_t pid_t;
 
 #endif

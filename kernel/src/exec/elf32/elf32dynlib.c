@@ -18,12 +18,13 @@ Elf32_Load_Info* elf32_handle_dtneeded(const char* nameoff, Elf32_Load_Info* loa
 
 	if(lib_file < 0) return 0;
 
-	size_t lib_size = get_size(lib_file);
+	ssize_t lib_size = get_size(lib_file);
 	uint8_t* lib_buffer = kmalloc(lib_size);
 		
 	if(!lib_buffer) goto error;
 
-	read(lib_file, lib_buffer, lib_size);
+	ssize_t nread = read(lib_file, lib_buffer, lib_size);
+	if(nread < lib_size) return 0;
 
 	Elf32_Load_Info* lib = elf32_load(lib_buffer, lib_size, 0 /* Will use parent's pd if null*/, load_info);
 	if(!lib) goto error;

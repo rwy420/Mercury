@@ -213,9 +213,11 @@ int process_create(const char* path, int argc, char** argv)
 {
 	int file = open(path);
 	if(file < 0) return -1;
-	uint32_t file_size = get_size(file);
+	ssize_t file_size = get_size(file);
+	if(file_size < 0) return -1;
 	char* buffer = kmalloc(file_size);
-	read(file, buffer, file_size);
+	ssize_t nread = read(file, buffer, file_size);
+	if(nread < file_size) return -1;
 
 	PageDirectory* pd = (PageDirectory*) virtual_to_physical(create_kernel_pd());
 	
@@ -244,10 +246,12 @@ int execve(const char* path, const char* argv[], const char* envp[])
 
 	task.cr3 = virtual_to_physical(create_kernel_pd());
 
-	uint32_t file_size = get_size(file);
+	ssize_t file_size = get_size(file);
+	if(file_size < 0) return -1;
 
 	char* file_buffer = kmalloc(file_size);
-	read(file, file_buffer, file_size);
+	ssize_t nread = read(file, file_buffer, file_size);
+	if(nread < file_size) return -1;
 
 	Elf32_Load_Info* load_info = elf32_load(file_buffer, file_size, (PageDirectory*) task.cr3, 0);
 	if(!load_info) return -1; //TODO: error handling, memory free'ing

@@ -8,10 +8,12 @@ int main(int argc, char** argv)
 {
 	if(argc < 2) return -1;
 
-	uint32_t dir = open(argv[1], 0);
-	if(!dir) return -1;
+	int dir = open(argv[1], 0);
+	if(dir < 0) return dir;
 
-	size_t nread = getdents(dir, &buffer, MAX_DIRENT_COUNT); 
+	ssize_t nread = getdents(dir, &buffer, MAX_DIRENT_COUNT); 
+	if(nread < 0) return nread;
+	
 	size_t nparsed = 0;
 
 	while(nparsed < nread)

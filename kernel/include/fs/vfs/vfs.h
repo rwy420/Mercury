@@ -29,11 +29,11 @@ typedef struct VFSNodeOps
 	VFSNode* (*lookup)(VFSNode* dir, const char* name);
 	void (*free)(VFSNode* node);
 	int (*open)(VFSNode* node);
-	size_t (*read)(VFSNode* node, void* buffer, size_t offset, size_t length);
-	size_t (*write)(VFSNode* node, void* buffer, size_t offset, size_t length);
+	ssize_t (*read)(VFSNode* node, void* buffer, size_t offset, size_t length);
+	ssize_t (*write)(VFSNode* node, void* buffer, size_t offset, size_t length);
 	int (*close)(VFSNode* node);
-	size_t (*get_size)(VFSNode* node);
-	size_t (*read_dir)(VFSNode* node, DirEnt* buffer, size_t count);
+	ssize_t (*get_size)(VFSNode* node);
+	ssize_t (*read_dir)(VFSNode* node, DirEnt* buffer, size_t count);
 } VFSNodeOps;
 
 typedef struct FileSystem
@@ -57,10 +57,10 @@ int vfs_mount(VFSNode* node, char* path);
 int vfs_mount_root(VFSNode* node);
 
 int open(char* path);
-size_t read(int fd, void* buffer, size_t length);
-size_t write(int fd, void* buffer, size_t length);
+ssize_t read(int fd, void* buffer, size_t length);
+ssize_t write(int fd, void* buffer, size_t length);
 int close(int fd);
 int seek(int fd, uint32_t offset);
-size_t get_size(int fd);
+ssize_t get_size(int fd);
 
 #endif

@@ -3,24 +3,24 @@
 
 extern FileDescriptor g_file_descriptors[MAX_FD_COUNT];
 
-size_t syscall_read(CPUState* cpu)
+ssize_t syscall_read(CPUState* cpu)
 {
 	uint32_t fd = cpu->ebx;
 	char* buffer = (char*) cpu->ecx;
-	size_t length = cpu->edx;
+	ssize_t length = cpu->edx;
 
-	size_t bytes = read(fd, buffer, length);
+	ssize_t bytes = read(fd, buffer, length);
 
 	return bytes;
 }
 
-size_t syscall_write(CPUState* cpu)
+ssize_t syscall_write(CPUState* cpu)
 {
 	uint32_t fd = cpu->ebx;
 	char* buffer = (char*) cpu->ecx;
-	size_t length = cpu->edx;
+	ssize_t length = cpu->edx;
 
-	size_t bytes = write(fd, buffer, length);
+	ssize_t bytes = write(fd, buffer, length);
 
 	return bytes;
 }
@@ -68,7 +68,7 @@ int syscall_lseek(CPUState* cpu)
 	return 0; //TODO
 }
 
-int syscall_getdents(CPUState* cpu)
+ssize_t syscall_getdents(CPUState* cpu)
 {
 	uint32_t fd_idx = cpu->ebx;
 	DirEnt* buffer = (DirEnt*) cpu->ecx;
@@ -79,7 +79,7 @@ int syscall_getdents(CPUState* cpu)
 	if(!fd) return -1;
 	if(!fd->node->fs->ops || !fd->node->fs->ops->read_dir) return -1;
 
-	size_t read = fd->node->fs->ops->read_dir(fd->node, buffer, count);
+	ssize_t read = fd->node->fs->ops->read_dir(fd->node, buffer, count);
 
 	return read;
 }

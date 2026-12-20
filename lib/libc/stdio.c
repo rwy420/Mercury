@@ -1,12 +1,12 @@
 #include "./stdio.h"
 #include "./syscall.h"
 
-size_t read(int fd, const char* buffer, size_t length)
+ssize_t read(int fd, const char* buffer, size_t length)
 {
 	return syscall(0x03, fd, (uint32_t) buffer, length, 0, 0);
 }
 
-size_t write(int fd, const char* buffer, size_t length)
+ssize_t write(int fd, const char* buffer, size_t length)
 {
 	return syscall(0x04, fd, (uint32_t) buffer, length, 0, 0);
 }
