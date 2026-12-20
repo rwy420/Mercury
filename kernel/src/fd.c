@@ -1,6 +1,6 @@
 #include <fd.h>
 #include <fs/vfs/vfs.h>
-#include <memory/common.h>
+#include <string.h>
 #include <memory/heap.h>
 #include <vesa.h>
 

@@ -1,5 +1,5 @@
 #include <fs/ustar/ustar.h>
-#include <memory/common.h>
+#include <string.h>
 
 USTARFile* ustar_dump_archive(void* archive)
 {

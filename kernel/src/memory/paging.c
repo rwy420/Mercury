@@ -1,19 +1,18 @@
-#include "math.h"
 #include <memory/paging.h>
 #include <memory/frames.h>
 #include <memory/heap.h>
 #include <memory/layout.h>
-#include <memory/common.h>
+#include <string.h>
 #include <memory/kmap.h>
 #include <vesa.h>
 #include <vm.h>
 
-static PageTable zero_table			__attribute__((aligned(PAGE_SIZE)));
+static PageTable zero_table		__attribute__((aligned(PAGE_SIZE)));
 static PageTable kernel_tables[256]	__attribute__((aligned(PAGE_SIZE)));
 static PageDirectory kernel_pd		__attribute__((aligned(PAGE_SIZE)));
 static PageDirectory* current_pd	= 0;
 
-PageDirectory* g_kernel_pd			= 0;
+PageDirectory* g_kernel_pd		= 0;
 
 void set_pd(PageDirectory* pd)
 {

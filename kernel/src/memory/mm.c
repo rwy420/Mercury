@@ -1,11 +1,10 @@
 #include <memory/mm.h>
-#include <memory/common.h>
+#include <string.h>
 #include <memory/layout.h>
 #include <memory/heap.h>
 #include <memory/kmap.h>
 #include <memory/frames.h>
 #include <math.h>
-
 #include <vm.h>
 
 extern PageDirectory* g_kernel_pd;

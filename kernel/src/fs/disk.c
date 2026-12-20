@@ -4,7 +4,7 @@
 #include <fs/fat32/fat32.h>
 #include <driver/ata/ata.h>
 #include <memory/heap.h>
-#include <memory/common.h>
+#include <string.h>
 #include <printf.h>
 #include <dev.h>
 

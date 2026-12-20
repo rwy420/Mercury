@@ -4,7 +4,7 @@
 #include <printf.h>
 #include <vm.h>
 #include <ringbuffer.h>
-#include <memory/common.h>
+#include <string.h>
 #include <multitasking.h>
 #include <irqlock.h>
 #include <vesa.h>

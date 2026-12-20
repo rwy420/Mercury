@@ -1,6 +1,6 @@
 #include <driver/ata/ata.h>
 #include <hardware/port.h>
-#include <memory/common.h>
+#include <string.h>
 #include <fs/disk.h>
 #include <memory/heap.h>
 #include <dev.h>

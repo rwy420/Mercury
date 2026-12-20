@@ -1,7 +1,7 @@
 #include <vm.h>
 #include <vesa.h>
 #include <psf1.h>
-#include <memory/common.h>
+#include <string.h>
 #include <memory/paging.h>
 #include <printf.h>
 

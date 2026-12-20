@@ -2,11 +2,11 @@
 #include <exec/elf32/elf32loader.h>
 #include <exec/elf32/elf32.h>
 #include <exec/elf32/elf32dyn.h>
-#include <memory/common.h>
 #include <memory/heap.h>
 #include <memory/layout.h>
 #include <memory/frames.h>
 #include <printf.h>
+#include <string.h>
 
 extern PageDirectory* g_kernel_pd;
 

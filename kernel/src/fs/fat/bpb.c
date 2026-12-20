@@ -3,7 +3,7 @@
 #include <fs/fat32/fat32.h>
 #include <memory/heap.h>
 #include <driver/ata/ata.h>
-#include <memory/common.h>
+#include <string.h>
 
 int fat_read_bpb(BlkDev* dev, BPB* bpb_buffer, PartitionTableEntry* partition)
 {

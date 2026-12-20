@@ -12,7 +12,7 @@
 
 #include <driver/vga/vga.h>
 #include <hardware/port.h>
-#include <memory/common.h>
+#include <string.h>
 
 unsigned char g_720x480x16[] =
 {

@@ -1,6 +1,6 @@
 #include <net/nic.h>
 #include <memory/heap.h>
-#include <memory/common.h>
+#include <string.h>
 
 NIC* current_nic;
 

@@ -1,5 +1,5 @@
 #include <memory/gdt.h>
-#include <memory/common.h>
+#include <string.h>
 
 GDTEntry gdt_entries[6];
 

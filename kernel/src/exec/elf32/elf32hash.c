@@ -1,5 +1,5 @@
 #include <exec/elf32/elf32hash.h>
-#include <memory/common.h>
+#include <string.h>
 
 uint32_t elf32_sysv_hash(const char* name)
 {

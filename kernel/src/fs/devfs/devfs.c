@@ -1,11 +1,10 @@
-#include "printf.h"
 #include <dev.h>
 #include <chardev.h>
 #include <memory/heap.h>
 #include <fs/devfs/devfs.h>
 #include <fs/vfs/vfs.h>
 #include <fs/vfs/vfscache.h>
-#include <memory/common.h>
+#include <string.h>
 #include <vm.h>
 
 static char sdevfs[] = "DevFS";

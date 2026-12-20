@@ -2,7 +2,7 @@
 #include <exec/elf32/elf32hash.h>
 #include <exec/elf32/elf32dynlib.h>
 #include <printf.h>
-#include <memory/common.h>
+#include <string.h>
 #include <fs/vfs/vfs.h>
 #include <memory/heap.h>
 

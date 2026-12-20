@@ -3,7 +3,7 @@
 #include <fs/fat32/fat32_dir.h>
 #include <fs/vfs/vfs.h>
 #include <fs/vfs/vfscache.h>
-#include <memory/common.h>
+#include <string.h>
 #include <memory/heap.h>
 #include <driver/ata/ata.h>
 #include <vesa.h>

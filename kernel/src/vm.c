@@ -1,7 +1,7 @@
 #include <vm.h>
 #include <stdarg.h>
 #include <printf.h>
-#include <memory/common.h>
+#include <string.h>
 
 void dbgprintf(const char* fmt, ...)
 {

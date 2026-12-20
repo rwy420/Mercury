@@ -1,6 +1,6 @@
 #include <fs/fat32/fat32.h>
 #include <fs/fat/fat.h>
-#include <memory/common.h>
+#include <string.h>
 
 extern FAT32Volume g_volume;
 

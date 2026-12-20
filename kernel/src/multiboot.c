@@ -2,7 +2,7 @@
 #include <printf.h>
 #include <vm.h>
 #include <panic.h>
-#include <memory/common.h>
+#include <string.h>
 #include <exec/elf32/elf32.h>
 #include <exec/elf32/elf32loader.h>
 

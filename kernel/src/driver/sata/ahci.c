@@ -23,7 +23,7 @@
 #include <types.h>
 #include <driver/sata/ahci.h>
 #include <memory/heap.h>
-#include <memory/common.h>
+#include <string.h>
 #include <memory/paging.h>
 #include <printf.h>
 

@@ -7,7 +7,7 @@
 #include <multitasking.h>
 #include <hardware/interrupts.h>
 #include <hardware/pit.h>
-#include <memory/common.h>
+#include <string.h>
 #include <memory/heap.h>
 #include <memory/gdt.h>
 #include <memory/layout.h>

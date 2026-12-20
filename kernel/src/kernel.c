@@ -19,7 +19,7 @@
 #include <hardware/pci.h>
 #include <hardware/pit.h>
 #include <memory/heap.h>
-#include <memory/common.h>
+#include <string.h>
 #include <memory/paging.h>
 #include <memory/frames.h>
 #include <memory/layout.h>

@@ -1,7 +1,6 @@
-#include "vm.h"
 #include <memory/paging.h>
 #include <memory/heap.h>
-#include <memory/common.h>
+#include <string.h>
 #include <irqlock.h>
 
 MemoryChunk* first;

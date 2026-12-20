@@ -4,7 +4,6 @@
 #include <exec/elf32/elf32dynlib.h>
 #include <memory/paging.h>
 #include <exec/elf32/elf32dyn.h>
-#include <memory/common.h>
 
 int elf32_handle_ptdynamic(Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
 {

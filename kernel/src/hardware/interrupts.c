@@ -1,9 +1,7 @@
-#include "printf.h"
-#include "vm.h"
 #include <hardware/pit.h>
 #include <types.h>
 #include <memory/gdt.h>
-#include <memory/common.h>
+#include <string.h>
 #include <hardware/interrupts.h>
 #include <hardware/pic.h>
 #include <syscall.h>

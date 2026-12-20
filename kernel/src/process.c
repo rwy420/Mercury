@@ -6,7 +6,7 @@
 #include <memory/frames.h>
 #include <memory/heap.h>
 #include <memory/kmap.h>
-#include <memory/common.h>
+#include <string.h>
 #include <memory/layout.h>
 #include <printf.h>
 #include <exec/elf32/elf32loader.h>

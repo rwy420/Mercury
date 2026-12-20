@@ -1,7 +1,7 @@
 #include <hardware/pci.h>
 #include <memory/heap.h>
 #include <memory/paging.h>
-#include <memory/common.h>
+#include <string.h>
 #include <driver/sata/sata.h>
 #include <driver/driver.h>
 #include <printf.h>
