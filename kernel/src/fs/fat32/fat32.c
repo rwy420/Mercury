@@ -85,7 +85,7 @@ int fat32_open(VFSNode* node)
 	return 0;
 }
 
-int fat32_read(VFSNode* node, void* buffer, uint32_t offset, size_t length)
+size_t fat32_read(VFSNode* node, void* buffer, uint32_t offset, size_t length)
 {
 	FAT32Node* fat32node = node->fs_object;
 	FATDirectoryEntry* dir_entry = fat32node->entry;
@@ -125,9 +125,9 @@ int fat32_read(VFSNode* node, void* buffer, uint32_t offset, size_t length)
 	return bytes_read;
 }
 
-int fat32_write(VFSNode* node, void* buffer, uint32_t offset, size_t length)
+size_t fat32_write(VFSNode* node, void* buffer, uint32_t offset, size_t length)
 {
-
+	return 0;
 }
 
 int fat32_close(VFSNode* node)
@@ -135,7 +135,7 @@ int fat32_close(VFSNode* node)
 	return 0;
 }
 
-uint32_t fat32_get_size(VFSNode* node)
+size_t fat32_get_size(VFSNode* node)
 {
 	FAT32Node* fat32node = node->fs_object;
 	FATDirectoryEntry* dir_entry = fat32node->entry;

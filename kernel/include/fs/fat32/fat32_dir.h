@@ -5,6 +5,6 @@
 #include <fs/vfs/vfs.h>
 
 VFSNode* fat32_lookup(VFSNode* dir, const char* name);
-int fat32_read_dir(VFSNode* node, DirEnt* buffer, size_t length);
+size_t fat32_read_dir(VFSNode* node, DirEnt* buffer, size_t length);
 
 #endif

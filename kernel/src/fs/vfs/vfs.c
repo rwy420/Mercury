@@ -106,39 +106,39 @@ int open(char* path)
 	return fd->id;
 }
 
-size_t read(uint32_t fd_id, void* buffer, size_t length)
+size_t read(int fd, void* buffer, size_t length)
 {
-	if(fd_id > MAX_FD_COUNT) return -1;
-	FileDescriptor* fd = &g_file_descriptors[fd_id];
+	if(fd > MAX_FD_COUNT) return -1;
+	FileDescriptor* file = &g_file_descriptors[fd];
 	if(!fd) return -1;
 
-	if(fd->node->fs->ops->read) return fd->node->fs->ops->read(fd->node, buffer, fd->offset, length);
+	if(file->node->fs->ops->read) return file->node->fs->ops->read(file->node, buffer, file->offset, length);
 	else return -1;
 }
 
-size_t write(uint32_t fd_id, void* buffer, size_t length)
+size_t write(int fd, void* buffer, size_t length)
 {
 	return 0;
 }
 
-int close(uint32_t fd_id)
+int close(int fd)
 {
-	if(fd_id > MAX_FD_COUNT) return -1;
-	FileDescriptor* fd = &g_file_descriptors[fd_id];
+	if(fd > MAX_FD_COUNT) return -1;
+	FileDescriptor* file = &g_file_descriptors[fd];
 	if(!fd) return -1;
 
-	vfs_cache_put(fd->node);
-	if(fd->node->fs->ops->close) return fd->node->fs->ops->close(fd->node);
+	vfs_cache_put(file->node);
+	if(file->node->fs->ops->close) return file->node->fs->ops->close(file->node);
 	else return -1;
 }
 
-int seek(uint32_t fd_id, uint32_t offset)
+int seek(int fd, uint32_t offset)
 {
 	return -1;
 }
 
-size_t get_size(uint32_t fd_id)
+size_t get_size(int fd)
 {
-	FileDescriptor* fd = &g_file_descriptors[fd_id];
-	return fd->node->fs->ops->get_size(fd->node);
+	FileDescriptor* file = &g_file_descriptors[fd];
+	return file->node->fs->ops->get_size(file->node);
 }

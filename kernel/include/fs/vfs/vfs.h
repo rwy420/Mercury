@@ -29,11 +29,11 @@ typedef struct VFSNodeOps
 	VFSNode* (*lookup)(VFSNode* dir, const char* name);
 	void (*free)(VFSNode* node);
 	int (*open)(VFSNode* node);
-	int (*read)(VFSNode* node, void* buffer, size_t offset, size_t length);
-	int (*write)(VFSNode* node, void* buffer, size_t offset, size_t length);
+	size_t (*read)(VFSNode* node, void* buffer, size_t offset, size_t length);
+	size_t (*write)(VFSNode* node, void* buffer, size_t offset, size_t length);
 	int (*close)(VFSNode* node);
-	uint32_t (*get_size)(VFSNode* node);
-	int (*read_dir)(VFSNode* node, DirEnt* buffer, size_t count);
+	size_t (*get_size)(VFSNode* node);
+	size_t (*read_dir)(VFSNode* node, DirEnt* buffer, size_t count);
 } VFSNodeOps;
 
 typedef struct FileSystem
@@ -57,10 +57,10 @@ int vfs_mount(VFSNode* node, char* path);
 int vfs_mount_root(VFSNode* node);
 
 int open(char* path);
-size_t read(uint32_t fd_id, void* buffer, size_t length);
-size_t write(uint32_t fd_id, void* buffer, size_t length);
-int close(uint32_t fd_id);
-int seek(uint32_t fd_id, uint32_t offset);
-size_t get_size(uint32_t fd_id);
+size_t read(int fd, void* buffer, size_t length);
+size_t write(int fd, void* buffer, size_t length);
+int close(int fd);
+int seek(int fd, uint32_t offset);
+size_t get_size(int fd);
 
 #endif
