@@ -25,7 +25,7 @@ void* elf32_get_entry(Elf32_Ehdr* hdr, Elf32_Load_Info* load_info)
 	return (void*) hdr->e_entry + load_info->offset;
 }
 
-uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
+ssize_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
 {
 	// Determine total size for allocation
 	uint32_t min_vaddr = 0xFFFFFFFF, max_vaddr = 0;
@@ -46,12 +46,9 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 	uint32_t total_size = max_vaddr - min_vaddr;
 
 	uint32_t num_frames = ALIGN_UP(total_size, PAGE_SIZE) / PAGE_SIZE;
-	void* frames = alloc_frames(num_frames); //FIXME memory leak
 	
-	if(!frames) return 0;
-
-	map_area(load_info->mm->pd, frames, (void*) min_vaddr, num_frames, PTE_PRESENT |
-			PTE_RW | PTE_USER);
+	void* pages = mm_alloc_pages(load_info->mm, (void*) min_vaddr, num_frames, PTE_PRESENT | PTE_RW | PTE_USER);
+	if(!pages) return -1;
 
 	for (int i = 0; i < hdr->e_phnum; ++i)
 	{
@@ -70,7 +67,7 @@ uint32_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info*
 				break;
 			case PT_DYNAMIC:
 				int err = elf32_handle_ptdynamic(&phdr[i], load_info);
-				if(err) return 0;
+				if(err) return err;
 				break;
 			default:
 				break;

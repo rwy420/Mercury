@@ -3,7 +3,10 @@
 #include <memory/layout.h>
 #include <memory/heap.h>
 #include <memory/kmap.h>
+#include <memory/frames.h>
 #include <math.h>
+
+#include <vm.h>
 
 extern PageDirectory* g_kernel_pd;
 
@@ -42,18 +45,113 @@ MM* mm_create(uint32_t flags)
 	return mm;
 }
 
-void mm_destory(MM* mm)
+void mm_destroy(MM* mm)
 {
-	kfree_aligned(mm->pd);
+	mm_free(mm);
 
-	MemoryRegion* region = mm->regions;
-	while(region)
-	{
-		kfree(region);
-		region = region->next;
-	}
+	if(!(mm->flags & MM_KERNEL)) kfree_aligned(mm->pd);
 
 	kfree(mm);
+}
+
+static MemoryRegion* mm_create_region(MM* mm, void* start, size_t size, uint32_t flags)
+{
+	MemoryRegion* region = kmalloc(sizeof(MemoryRegion));
+	if(!region) return 0;
+
+	region->start = start;
+	region->size = size;
+	region->flags = flags;
+	region->next = 0;
+		
+	if(mm->regions)
+	{
+		MemoryRegion* current = mm->regions;
+		while(current->next) current = current->next;
+
+		current->next = region;
+	}
+	else
+	{
+		mm->regions = region;
+	}
+
+	return region;
+}
+
+static void mm_remove_region_at(MM* mm, void* virt)
+{
+	dbgprintf("<Unhandled> MM: Remove region at 0x%x\n", (uint32_t) virt);
+}
+
+void* mm_alloc_page(MM* mm, void* virt, int page_flags)
+{
+	void* frame = alloc_frame();
+	if(!frame) return 0;
+
+	map_page_pd_flags(mm->pd, frame, virt, page_flags);
+	mm_create_region(mm, virt, PAGE_SIZE, REGION_ALLOCATED);
+
+	return frame;
+}
+
+void* mm_alloc_pages(MM* mm, void* virt, size_t num_pages, int page_flags)
+{
+	void* frames = alloc_frames(num_pages);
+	if(!frames) return 0;
+
+	map_area(mm->pd, frames, virt, num_pages, page_flags);
+	mm_create_region(mm, virt, num_pages * PAGE_SIZE, REGION_ALLOCATED);
+
+	return frames;
+}
+
+void mm_free_page(MM* mm, void* virt)
+{
+	void* phys = (void*) virtual_to_physical_pd(mm->pd, virt);
+	free_frame(phys);
+
+	unmap(mm->pd, virt);
+	mm_remove_region_at(mm, virt);
+}
+
+void mm_free_pages(MM* mm, void* virt, size_t num_pages)
+{
+	void* phys = (void*) virtual_to_physical_pd(mm->pd, virt);
+	free_frames(phys, num_pages);
+
+	unmap_area(mm->pd, virt, num_pages);
+	mm_remove_region_at(mm, virt);
+}
+
+// This function is "destructive" and the MM is not meant to be used after mm_free since it's not cleaing up the list
+// At least we don't get memory leaks (I hope)
+void mm_free(MM* mm)
+{
+	MemoryRegion* current = mm->regions;
+
+	while(current)
+	{
+		if(current->flags & REGION_ALLOCATED) mm_free_region(mm, current);
+		
+		current = current->next;
+	}
+}
+
+void mm_free_region(MM* mm, MemoryRegion* region)
+{
+	MemoryRegion* current = mm->regions;
+
+	while(current)
+	{
+		if(current == region)
+		{
+			dbgprintf("<Unhandled> MM: Free region at 0x%x n=0x%x\n", (uint32_t) region->start, region->size);
+			break;
+		}
+
+		current = current->next;
+	}
 }
 
 void copy_from_mm(MM* target, void* buffer, uint32_t src, size_t size)

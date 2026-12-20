@@ -260,9 +260,11 @@ int execve(const char* path, const char* argv[], const char* envp[])
 
 	setup_task_stack(&task, argv, 0);
 
-	if(g_current_task->stack_size) free_task_stack(g_current_task);
 
+	//if(g_current_task->stack_size) free_task_stack(g_current_task);
+	
 	__asm__ volatile("cli");
+	mm_destroy(g_current_task->mm);
 	memcpy(g_current_task, &task, sizeof(Task));
 	g_tss.esp0 = task.kernel_stack_top;
 	execve_leave((uint32_t) entry, task.esp, (uint32_t) task.mm->pd, task.kernel_stack_top);

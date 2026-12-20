@@ -91,12 +91,12 @@ void task_reap(Task* task)
 		return;
 	}
 
-
 	void* kernel_stack = (void*) task->kernel_stack_top - KSTACK_SIZE;
 	kfree(kernel_stack);
-	free_task_stack(task);
+	//free_task_stack(task); will be handled by the mm_ helpers (//TODO)
 
-	//TODO free code and data
+	mm_destroy(task->mm);
+
 	kfree(task);
 }
 
@@ -164,26 +164,12 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
 }
 
 void free_task_stack(Task* task)
-{
-	void* stack = (void*) task->stack_top - task->stack_size;
-
-	//TODO: Need to call free_task when g_current_task != task_to_free because the kernel stack is still in use
-	//free_pages((PageDirectory*) task->cr3, kernel_stack, 4);
-	//free_pages(g_kernel_pd, stack, task->stack_size / FRAME_SIZE);
-		
-	//unmap_area((PageDirectory*) task->cr3, kernel_stack, 4);
-	unmap_area(task->mm->pd, (void*) USER_STACK_VADDR, task->stack_size / FRAME_SIZE);
+{	
 }
 
 void* task_alloc_stack(Task* task, size_t size)
 {
-	void* stack = alloc_frames(size / FRAME_SIZE);
-
-	if(!stack) return 0;
-
-	map_area(task->mm->pd, stack, (void*) USER_STACK_VADDR, size / FRAME_SIZE,
-			PTE_PRESENT | PTE_RW | PTE_USER);
-	
+	void* stack = mm_alloc_pages(task->mm, (void*) USER_STACK_VADDR, size / PAGE_SIZE, PTE_PRESENT | PTE_RW | PTE_USER);
 	return stack;
 }
 
