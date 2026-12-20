@@ -25,6 +25,8 @@ int main(int argc, char** argv)
 	}
 
 	write(1, "\n", 0);
+	
+	close(dir);
 
 	return 0;
 }
