@@ -10,9 +10,9 @@ typedef enum
 
 typedef enum
 {
-	REGION_ALLOCATED = 0x01,
-	REGION_MAPPING = 0x02,
-	REGION_KERNEL = 0x04
+	REGION_ALLOCATED_PPAGE 	= 0x01, // Phys page
+	REGION_MAPPING 		= 0x02,
+	REGION_KERNEL 		= 0x04
 } REGION_FLAGS;
 
 typedef struct MemoryRegion

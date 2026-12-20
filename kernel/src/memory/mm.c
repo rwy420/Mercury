@@ -90,7 +90,7 @@ void* mm_alloc_page(MM* mm, void* virt, int page_flags)
 	if(!frame) return 0;
 
 	map_page_pd_flags(mm->pd, frame, virt, page_flags);
-	mm_create_region(mm, virt, PAGE_SIZE, REGION_ALLOCATED);
+	mm_create_region(mm, virt, PAGE_SIZE, REGION_ALLOCATED_PPAGE);
 
 	return frame;
 }
@@ -101,7 +101,7 @@ void* mm_alloc_pages(MM* mm, void* virt, size_t num_pages, int page_flags)
 	if(!frames) return 0;
 
 	map_area(mm->pd, frames, virt, num_pages, page_flags);
-	mm_create_region(mm, virt, num_pages * PAGE_SIZE, REGION_ALLOCATED);
+	mm_create_region(mm, virt, num_pages * PAGE_SIZE, REGION_ALLOCATED_PPAGE);
 
 	return frames;
 }
@@ -132,7 +132,7 @@ void mm_free(MM* mm)
 
 	while(current)
 	{
-		if(current->flags & REGION_ALLOCATED) mm_free_region(mm, current);
+		mm_free_region(mm, current);
 		
 		current = current->next;
 	}
@@ -146,8 +146,15 @@ void mm_free_region(MM* mm, MemoryRegion* region)
 	{
 		if(current == region)
 		{
-			dbgprintf("<Unhandled> MM: Free region at 0x%x n=0x%x\n", (uint32_t) region->start, region->size);
-			break;
+			if(region->flags & REGION_ALLOCATED_PPAGE)
+			{
+				void* phys = (void*) virtual_to_physical_pd(mm->pd, region->start);
+				size_t num_pages = region->size / PAGE_SIZE;
+				free_frames(phys, num_pages);
+				break;
+			}
+
+			dbgprintf("MM: Freeing region with flags %u is not handled!\n", region->flags);
 		}
 
 		current = current->next;
