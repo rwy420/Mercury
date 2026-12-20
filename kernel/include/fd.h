@@ -32,12 +32,4 @@ typedef struct
 FileDescriptor* create_fd();
 void close_fd(int fd);
 
-int syscall_read(CPUState* cpu);
-int syscall_write(CPUState* cpu);
-int syscall_open(CPUState* cpu);
-int syscall_close(CPUState* cpu);
-int syscall_lseek(CPUState* cpu);
-
-int syscall_getdents(CPUState* cpu);
-
 #endif

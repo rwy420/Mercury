@@ -24,6 +24,7 @@
 #include <memory/frames.h>
 #include <memory/layout.h>
 #include <fs/disk.h>
+#include <fs/syscall.h>
 #include <faults.h>
 #include <fs/vfs/vfs.h>
 #include <fs/devfs/devfs.h>
