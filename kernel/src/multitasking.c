@@ -169,7 +169,7 @@ void free_task_stack(Task* task)
 
 	//TODO: Need to call free_task when g_current_task != task_to_free because the kernel stack is still in use
 	//free_pages((PageDirectory*) task->cr3, kernel_stack, 4);
-	free_pages(g_kernel_pd, stack, task->stack_size / FRAME_SIZE);
+	//free_pages(g_kernel_pd, stack, task->stack_size / FRAME_SIZE);
 		
 	//unmap_area((PageDirectory*) task->cr3, kernel_stack, 4);
 	unmap_area(task->mm->pd, (void*) USER_STACK_VADDR, task->stack_size / FRAME_SIZE);
@@ -177,7 +177,7 @@ void free_task_stack(Task* task)
 
 void* task_alloc_stack(Task* task, size_t size)
 {
-	void* stack = alloc_pages(g_kernel_pd, size / FRAME_SIZE, PTE_PRESENT | PTE_RW | PTE_USER);
+	void* stack = alloc_frames(size / FRAME_SIZE);
 
 	if(!stack) return 0;
 
