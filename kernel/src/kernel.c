@@ -164,9 +164,9 @@ void kthread_init()
 	//load_initrd();
 
 	//TODO: Make a list of FDs for each task so they can be passed down to any child processes
-	vfs_open("/dev/console");
-	vfs_open("/dev/console"); //TODO: Create a "dup" and use that instead
-	vfs_open("/dev/console");
+	open("/dev/console");
+	open("/dev/console"); //TODO: Create a "dup" and use that instead
+	open("/dev/console");
 
 	uint8_t ps2_keyboard = create_driver("PS2-KB", KEYBOARD, 0, ps2_kb_enable, ps2_kb_disable, 0);
 	enable_all_drivers();

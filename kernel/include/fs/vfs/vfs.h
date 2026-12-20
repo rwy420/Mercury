@@ -56,11 +56,11 @@ VFSNode* vfs_resolve(char* path);
 int vfs_mount(VFSNode* node, char* path);
 int vfs_mount_root(VFSNode* node);
 
-uint32_t vfs_open(char* path);
-int vfs_read(uint32_t fd_id, void* buffer, size_t length);
-int vfs_write(uint32_t fd_id, void* buffer, size_t length);
-int vfs_close(uint32_t fd_id);
-int vfs_seek(uint32_t fd_id, uint32_t offset);
-uint32_t vfs_get_size(uint32_t fd_id);
+int open(char* path);
+size_t read(uint32_t fd_id, void* buffer, size_t length);
+size_t write(uint32_t fd_id, void* buffer, size_t length);
+int close(uint32_t fd_id);
+int seek(uint32_t fd_id, uint32_t offset);
+size_t get_size(uint32_t fd_id);
 
 #endif

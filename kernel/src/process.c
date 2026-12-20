@@ -211,22 +211,22 @@ int fork()
 
 int process_create(const char* path, int argc, char** argv)
 {
-	uint32_t file = vfs_open(path);
-	if(!file) return 0;
-	uint32_t file_size = vfs_get_size(file);
+	int file = open(path);
+	if(file < 0) return -1;
+	uint32_t file_size = get_size(file);
 	char* buffer = kmalloc(file_size);
-	vfs_read(file, buffer, file_size);
+	read(file, buffer, file_size);
 
 	PageDirectory* pd = (PageDirectory*) virtual_to_physical(create_kernel_pd());
 	
 	void (*entry)() = elf32_load(buffer, file_size, pd, 0)->entry;
-	if(!entry) return 0;
+	if(!entry) return -1;
 	Task* task = create_task(entry, 0, 0x1000, pd);
 
 	//FIXME setup_task_stack(task, argc, argv, 0);
 
 	kfree(buffer);
-	vfs_close(file);
+	close(file);
 
 	task->state = TASK_RUNNING;
 
@@ -239,20 +239,20 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	Task task;
 	memcpy(&task, g_current_task, sizeof(Task));
 
-	uint32_t file = vfs_open(path);
-	if(!file) return -1;
+	int file = open(path);
+	if(file < 0) return -1;
 
 	task.cr3 = virtual_to_physical(create_kernel_pd());
 
-	uint32_t file_size = vfs_get_size(file);
+	uint32_t file_size = get_size(file);
 
 	char* file_buffer = kmalloc(file_size);
-	vfs_read(file, file_buffer, file_size);
+	read(file, file_buffer, file_size);
 
 	Elf32_Load_Info* load_info = elf32_load(file_buffer, file_size, (PageDirectory*) task.cr3, 0);
 	if(!load_info) return -1; //TODO: error handling, memory free'ing
 
-	vfs_close(file);
+	close(file);
 
 	void (*entry)() = load_info->entry;
 

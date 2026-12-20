@@ -94,7 +94,7 @@ int vfs_mount(VFSNode* node, char* path)
 	return 0;
 }
 
-uint32_t vfs_open(char* path)
+int open(char* path)
 {
 	VFSNode* node = vfs_resolve(path);
 
@@ -106,7 +106,7 @@ uint32_t vfs_open(char* path)
 	return fd->id;
 }
 
-int vfs_read(uint32_t fd_id, void* buffer, size_t length)
+size_t read(uint32_t fd_id, void* buffer, size_t length)
 {
 	if(fd_id > MAX_FD_COUNT) return -1;
 	FileDescriptor* fd = &g_file_descriptors[fd_id];
@@ -116,12 +116,12 @@ int vfs_read(uint32_t fd_id, void* buffer, size_t length)
 	else return -1;
 }
 
-int vfs_write(uint32_t fd_id, void* buffer, size_t length)
+size_t write(uint32_t fd_id, void* buffer, size_t length)
 {
-
+	return 0;
 }
 
-int vfs_close(uint32_t fd_id)
+int close(uint32_t fd_id)
 {
 	if(fd_id > MAX_FD_COUNT) return -1;
 	FileDescriptor* fd = &g_file_descriptors[fd_id];
@@ -132,12 +132,12 @@ int vfs_close(uint32_t fd_id)
 	else return -1;
 }
 
-int vfs_seek(uint32_t fd_id, uint32_t offset)
+int seek(uint32_t fd_id, uint32_t offset)
 {
-
+	return -1;
 }
 
-uint32_t vfs_get_size(uint32_t fd_id)
+size_t get_size(uint32_t fd_id)
 {
 	FileDescriptor* fd = &g_file_descriptors[fd_id];
 	return fd->node->fs->ops->get_size(fd->node);

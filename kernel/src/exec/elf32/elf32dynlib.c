@@ -14,27 +14,27 @@ Elf32_Load_Info* elf32_handle_dtneeded(const char* nameoff, Elf32_Load_Info* loa
 	memcpy(path, "/lib/", 5);
 	memcpy(&path[5], name, name_len + 1/* Should include '\0'*/); 
 
-	uint32_t lib_file = vfs_open(path);
+	int lib_file = open(path);
 
-	if(!lib_file) return 0;
+	if(lib_file < 0) return 0;
 
-	size_t lib_size = vfs_get_size(lib_file);
+	size_t lib_size = get_size(lib_file);
 	uint8_t* lib_buffer = kmalloc(lib_size);
 		
 	if(!lib_buffer) goto error;
 
-	vfs_read(lib_file, lib_buffer, lib_size);
+	read(lib_file, lib_buffer, lib_size);
 
 	Elf32_Load_Info* lib = elf32_load(lib_buffer, lib_size, 0 /* Will use parent's pd if null*/, load_info);
 	if(!lib) goto error;
 
 	kfree(lib_buffer);
-	vfs_close(lib_file);
+	close(lib_file);
 
 	return lib;
 
 error:
-	vfs_close(lib_file);
+	close(lib_file);
 	return 0;
 }
 
