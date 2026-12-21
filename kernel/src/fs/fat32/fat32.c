@@ -6,6 +6,7 @@
 #include <string.h>
 #include <fs/vfs/vfs.h>
 #include <fs/vfs/vfscache.h>
+#include <errno.h>
 
 VFSNodeOps g_fat32_ops = 
 {
@@ -127,7 +128,7 @@ ssize_t fat32_read(VFSNode* node, void* buffer, uint32_t offset, size_t length)
 
 ssize_t fat32_write(VFSNode* node, void* buffer, uint32_t offset, size_t length)
 {
-	return -1;
+	return -EROFS;
 }
 
 int fat32_close(VFSNode* node)

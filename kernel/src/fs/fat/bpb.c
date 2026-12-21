@@ -4,6 +4,7 @@
 #include <memory/heap.h>
 #include <driver/ata/ata.h>
 #include <string.h>
+#include <errno.h>
 
 int fat_read_bpb(BlkDev* dev, BPB* bpb_buffer, PartitionTableEntry* partition)
 {
@@ -13,7 +14,7 @@ int fat_read_bpb(BlkDev* dev, BPB* bpb_buffer, PartitionTableEntry* partition)
 
 	BPB* bpb = bpb_buffer;
 
-	if(bpb->jmp_short[0] != 0xEB) return -1;
+	if(bpb->jmp_short[0] != 0xEB) return -EIO;
 
 	kprintf("   <FAT> Has valid BPB\n");
 

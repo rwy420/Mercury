@@ -7,6 +7,7 @@
 #include <memory/heap.h>
 #include <driver/ata/ata.h>
 #include <vesa.h>
+#include <errno.h>
 
 extern VFSNodeOps g_fat32_ops;
 
@@ -79,5 +80,5 @@ VFSNode* fat32_lookup(VFSNode* dir, const char* n/*name*/)
 
 ssize_t fat32_read_dir(VFSNode* node, DirEnt* buffer, size_t length)
 {
-	return -1;
+	return -ENOSYS;
 }

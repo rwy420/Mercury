@@ -4,6 +4,7 @@
 #include <exec/elf32/elf32dynlib.h>
 #include <memory/paging.h>
 #include <exec/elf32/elf32dyn.h>
+#include <errno.h>
 
 int elf32_handle_ptdynamic(Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
 {
@@ -42,7 +43,7 @@ int elf32_handle_ptdynamic(Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
 				break;
 			case DT_RELENT:
 				uint32_t rel_entry_size = dyn[i].d_un.d_val;
-				if(rel_entry_size != sizeof(Elf32_Rel)) return -1;
+				if(rel_entry_size != sizeof(Elf32_Rel)) return -ENOEXEC;
 				break;
 			case DT_PLT_REL:
 				int plt_rel_type = dyn[i].d_un.d_val;
@@ -60,7 +61,7 @@ pt_dynamic_end:
 	{
 		Elf32_Load_Info* info = elf32_handle_dtneeded(needed_paths[i], load_info);
 		
-		if(!info) return -1;
+		if(!info) return -ENOEXEC;
 		load_info->needed[i] = info;
 	}
 	
@@ -104,7 +105,7 @@ int elf32_relocate_sym(Elf32_Rel* rel, Elf32_Load_Info* load_info)
 	switch(type)
 	{
 		case R_386_RELATIVE:
-			if(sym != 0) return -1;
+			if(sym != 0) return -ENOEXEC;
 				
 			*target = target_vaddr + load_info->offset;
 

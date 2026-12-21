@@ -26,6 +26,7 @@
 #include <string.h>
 #include <memory/paging.h>
 #include <printf.h>
+#include <errno.h>
 
 HbaMem* g_abar;
 
@@ -140,7 +141,7 @@ int32_t find_cmd_slot(HbaPort* port)
 		slots >>= 1;
 	}
 
-	return -1;
+	return -EIO;
 }
 
 int sata_read(HbaPort* port, uint32_t startl, uint32_t starth, uint32_t count, uint8_t* buf)

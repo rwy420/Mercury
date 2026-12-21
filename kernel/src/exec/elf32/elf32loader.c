@@ -1,4 +1,3 @@
-#include "vm.h"
 #include <exec/elf32/elf32loader.h>
 #include <exec/elf32/elf32.h>
 #include <exec/elf32/elf32dyn.h>
@@ -7,6 +6,7 @@
 #include <memory/frames.h>
 #include <printf.h>
 #include <string.h>
+#include <errno.h>
 
 extern PageDirectory* g_kernel_pd;
 
@@ -48,7 +48,7 @@ ssize_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info* 
 	uint32_t num_frames = ALIGN_UP(total_size, PAGE_SIZE) / PAGE_SIZE;
 	
 	void* pages = mm_alloc_pages(load_info->mm, (void*) min_vaddr, num_frames, PTE_PRESENT | PTE_RW | PTE_USER);
-	if(!pages) return -1;
+	if(!pages) return -ENOMEM;
 
 	for (int i = 0; i < hdr->e_phnum; ++i)
 	{

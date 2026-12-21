@@ -6,6 +6,7 @@
 #include <vm.h>
 #include <vesa.h>
 #include <memory/heap.h>
+#include <errno.h>
 
 extern FileDescriptor g_file_descriptors[];
 VFSNode* root_vfs_node = 0;
@@ -98,7 +99,7 @@ int open(char* path)
 {
 	VFSNode* node = vfs_resolve(path);
 
-	if(!node) return -1;
+	if(!node) return -ENOENT;
 
 	FileDescriptor* fd = create_fd();
 	fd->node = node;
@@ -108,45 +109,46 @@ int open(char* path)
 
 ssize_t read(int fd, void* buffer, size_t length)
 {
-	if(fd > MAX_FD_COUNT) return -1;
+	if(fd > MAX_FD_COUNT) return -EBADF;
 	FileDescriptor* file = &g_file_descriptors[fd];
-	if(!file) return -1;
+	if(!file) return -EBADF;
 
 	if(file->node->fs->ops->read) return file->node->fs->ops->read(file->node, buffer, file->offset, length);
-	else return -1;
+	else return -EIO;
 }
 
 ssize_t write(int fd, void* buffer, size_t length)
 {
-	if(fd > MAX_FD_COUNT) return -1;
+	if(fd > MAX_FD_COUNT) return -EBADF;
 	FileDescriptor* file = &g_file_descriptors[fd];
-	if(!file) return -1;
+	if(!file) return -EBADF;
 
 	if(file->node->fs->ops->write) return file->node->fs->ops->write(file->node, buffer, file->offset, length);
-	else return -1;
+	else return -EROFS;
 }
 
 int close(int fd)
 {
-	if(fd > MAX_FD_COUNT) return -1;
+	if(fd > MAX_FD_COUNT) return -EBADF;
 	FileDescriptor* file = &g_file_descriptors[fd];
-	if(!file) return -1;
+	if(!file) return -EBADF;
 
 	vfs_cache_put(file->node);
 	if(file->node->fs->ops->close) return file->node->fs->ops->close(file->node);
-	else return -1;
+	else return -EIO;
 }
 
 int seek(int fd, uint32_t offset)
 {
-	return -1;
+	return -ENOSYS;
 }
 
 ssize_t get_size(int fd)
 {
+	if(fd > MAX_FD_COUNT) return -EBADF;
 	FileDescriptor* file = &g_file_descriptors[fd];
+	if(!file) return -EBADF;
 
-	if(!file) return -1;
-
-	return file->node->fs->ops->get_size(file->node);
+	if(file->node->fs->ops->get_size) return file->node->fs->ops->get_size(file->node);
+	else return -EIO;
 }

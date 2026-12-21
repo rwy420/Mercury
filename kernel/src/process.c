@@ -1,4 +1,3 @@
-#include "memory/mm.h"
 #include <process.h>
 #include <multitasking.h>
 #include <irqlock.h>
@@ -6,12 +5,14 @@
 #include <memory/frames.h>
 #include <memory/heap.h>
 #include <memory/kmap.h>
+#include <memory/mm.h>
 #include <string.h>
 #include <memory/layout.h>
 #include <printf.h>
 #include <exec/elf32/elf32loader.h>
 #include <fs/vfs/vfs.h>
 #include <vm.h>
+#include <errno.h>
 
 extern Task* g_task_list;
 extern volatile Task* g_current_task;
@@ -70,7 +71,7 @@ step:
 		if(!has_child)
 		{
 			irq_unlock(lock);
-			return -1;
+			return -ECHILD;
 		}
 
 		// TODO: options: WNOHANG...
@@ -208,26 +209,26 @@ pid_t fork()
 
 int execve(const char* path, const char* argv[], const char* envp[])
 {
-	if(g_current_task == 0) return -1;
+	if(g_current_task == 0) return -ESRCH;
 	Task task;
 	memcpy(&task, g_current_task, sizeof(Task));
 
 	int file = open(path);
-	if(file < 0) return -1;
+	if(file < 0) return -file;
 
 	task.mm = mm_create(0);
 
-	if(!task.mm) return -1;
+	if(!task.mm) return -ENOMEM;
 
 	ssize_t file_size = get_size(file);
-	if(file_size < 0) return -1;
+	if(file_size < 0) return -EIO;
 
 	char* file_buffer = kmalloc(file_size);
 	ssize_t nread = read(file, file_buffer, file_size);
-	if(nread < file_size) return -1;
+	if(nread < file_size) return -EIO;
 
 	Elf32_Load_Info* load_info = elf32_load(file_buffer, file_size, task.mm, 0);
-	if(!load_info) return -1; //TODO: error handling, memory free'ing
+	if(!load_info) return -ENOEXEC; //TODO: error handling, memory free'ing
 
 	close(file);
 
@@ -236,7 +237,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	if(!g_current_task->stack_size) task.stack_size = 0x4000;
 
 	void* stack = task_alloc_stack(&task, task.stack_size);
-	if(!stack) return -1;
+	if(!stack) return -ENOMEM;
 
 	task.stack_top = (uint32_t) stack + task.stack_size;
 	task.stack_size = task.stack_size;
@@ -265,23 +266,23 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	g_tss.esp0 = task.kernel_stack_top;
 	execve_leave((uint32_t) entry, task.esp, (uint32_t) task.mm->pd, task.kernel_stack_top);
 
-	return -1;
+	__asm__ volatile("ud2");
 }
 
 pid_t process_create(const char* path, int argc, char** argv)
 {
 	int file = open(path);
-	if(file < 0) return -1;
+	if(file < 0) return -file;
 	ssize_t file_size = get_size(file);
-	if(file_size < 0) return -1;
+	if(file_size < 0) return -EIO;
 	char* buffer = kmalloc(file_size);
 	ssize_t nread = read(file, buffer, file_size);
-	if(nread < file_size) return -1;
+	if(nread < file_size) return -EIO;
 
 	MM* mm = mm_create(0);
 
 	void (*entry)() = elf32_load(buffer, file_size, mm, 0)->entry;
-	if(!entry) return -1;
+	if(!entry) return -ENOEXEC;
 	Task* task = create_task(entry, 0, 0x1000, mm);
 
 	//FIXME setup_task_stack(task, argc, argv, 0);

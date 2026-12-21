@@ -1,6 +1,7 @@
 #include <fs/vfs/vfscache.h>
 #include <memory/heap.h>
 #include <vm.h>
+#include <errno.h>
 
 VFSCacheEntry* buckets[NODE_CACHE_SIZE];
 
@@ -53,7 +54,7 @@ int vfs_cache_insert(VFSNode* node, uint64_t ino)
 	}
 
 	entry = kmalloc(sizeof(VFSCacheEntry));
-	if(!entry) return -1;
+	if(!entry) return -ENOMEM;
 
 	entry->node = node;
 	entry->node->refcount = 1;
