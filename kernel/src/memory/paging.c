@@ -14,12 +14,6 @@ static PageDirectory* current_pd	= 0;
 
 PageDirectory* g_kernel_pd		= 0;
 
-void set_pd(PageDirectory* pd)
-{
-	current_pd = pd;
-	__asm__ volatile("mov %%RAX, %%CR3" : : "a" (current_pd));
-}
-
 uint32_t virtual_to_physical(void* v_address)
 {
 	return virtual_to_physical_pd(current_pd, v_address);
@@ -124,7 +118,7 @@ void unmap_area(PageDirectory* pd, void* v_address, size_t num_pages)
 
 void paging_init()
 {
-	g_kernel_pd = &kernel_pd;
+	/*g_kernel_pd = &kernel_pd;
 
 	for(uint32_t i = 0; i < 256; i++) kernel_pd.entries[768 + i] = ((uint32_t) &kernel_tables[i]) | PDE_PRESENT | PDE_RW;
 
@@ -143,8 +137,5 @@ void paging_init()
 	uint32_t* entry = &kernel_pd.entries[PD_INDEX(0)];
 	*entry |= PDE_PRESENT;
 	*entry |= PDE_RW;
-	SET_FRAME(entry, (uint32_t) &zero_table);
-
-	set_pd(&kernel_pd);
-	//__asm__ volatile("mov %CR0, %RAX; orl $0x80000011, %RAX; mov %RAX, %CR0; addl $0xC0000000, %RSP");
+	SET_FRAME(entry, (uint32_t) &zero_table);*/
 }

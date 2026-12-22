@@ -6,6 +6,8 @@
 
 #define PAGES_PER_TABLE 1024
 #define TABLES_PER_DIRECTORY 1024
+
+#define PAGING_STRUCT_NENTRIES
 #define PAGE_SIZE 4096
 
 #define SET_FRAME(entry, addr) (*(entry) = (*(entry) & 0xFFF) | ((addr) & 0xFFFFF000))
@@ -14,6 +16,11 @@
 
 #define PD_INDEX(addr) (((addr) >> 22) & 0x3FF)
 #define PT_INDEX(addr) (((addr) >> 12) & 0x3FF)
+
+#define PML4T_INDEX(addr)
+#define PDPT_INDEX(addr)
+#define PDT_INDEX(addr)
+#define _PT_INDEX(addr)
 
 typedef enum
 {
@@ -54,11 +61,29 @@ typedef struct
 	uint32_t entries[TABLES_PER_DIRECTORY];
 } PageDirectory;
 
+typedef struct
+{
+	uint64_t entries[PAGING_STRUCT_NENTRIES];
+} PagMapL4Table;
+
+typedef struct
+{
+	uint64_t entries[PAGING_STRUCT_NENTRIES];
+} PageDirectoryPtrTable;
+
+typedef struct
+{
+	uint64_t entries[PAGING_STRUCT_NENTRIES];
+} PageDirectoryTable;
+
+typedef struct
+{
+	uint64_t entries[PAGING_STRUCT_NENTRIES];
+} _PageTable;
+
 uint32_t virtual_to_physical(void* v_address);
 uint32_t virtual_to_physical_pd(PageDirectory* pd, void* v_address);
 
-
-void set_pd(PageDirectory* pd);
 void flush_tlb_entry(uint32_t v_address);
 void map_page_pd(PageDirectory* pd, void* p_address, void* v_address);
 void map_page(void* p_address, void* v_address);

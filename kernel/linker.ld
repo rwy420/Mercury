@@ -12,6 +12,10 @@ SECTIONS {
 		*(.multiboot.text)
 	}
 
+	.multiboot.bss : {
+		*(.multiboot.bss)
+	}
+
 	. += 0xffffffff80000000;
 
 	ld_kernel_start = .;

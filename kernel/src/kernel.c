@@ -1,3 +1,4 @@
+#include "vm.h"
 #include <kernel.h>
 #include <printf.h>
 #include <thread.h>
@@ -48,7 +49,6 @@ multiboot_module_t* multiboot_modules;
 
 extern PageDirectory* g_kernel_pd;
 
-static void v_kernel_init();
 static void kthread_init();
 
 void kernel_init(uint32_t multiboot, uint32_t magic)
@@ -57,43 +57,36 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	kernel_end_address = ALIGN_UP((uint32_t) &ld_kernel_end, PAGE_SIZE);
 
 	mb_confirm(multiboot, magic);
-	mb_get_kernel_syms();
+	//mb_get_kernel_syms();
 
 	mb_get_vesa(&g_vesa_info);
    
 	paging_init();
-
-	// Calculate the address of v_kernel_start in the higher half once mapped
-	void(*_v_kernel_init)(void) = (void*) KERNEL_VADDR + (uint32_t) &v_kernel_init;
+	pit_init(250);
 
 	size_t heap_size = 0x1000000;
 	uint32_t heap_start = 0xC0300000; //TODO: Calculate an address, need to do this so GRUB's kernel SHDR's don't get overwriten
-
-	uint32_t heap_max = heap_init(heap_start, heap_size);
+	uint32_t heap_max = 0;//heap_init(heap_start, heap_size);
 
 	vesa_init();
-	// Identity map the VESA framebuffer
 	vesa_map(g_kernel_pd);
 	vesa_clear();
 
+
 	kprintf("<GRUB> VESA resolution set to %ux%u\n", g_vesa_info.fb_width, g_vesa_info.fb_height);
+
+	for(;;);
+
+	segments_install_gdt();
+	install_idt();
 
 	multiboot_modules = mb_init_modules();
 
 	kprintf("<Mercury> Loading Mercury kernel... \n");
-	kprintf("<Mercury> kernel_init is mapped to 0x%x\n", (uint32_t) _v_kernel_init);
 	kprintf("<Mercury> Kernel heap of %u MB initialized\n", (uint32_t) heap_size / 0x400 / 0x400);
 	kprintf("<Mercury> Kernel heap mapped up to 0x%x\n", (uint32_t) heap_max);
-	kprintf("<Mercury> Switching to higher half\n");
 
-	_v_kernel_init();
-}
 
-void v_kernel_init()
-{
-	segments_install_gdt();
-	install_idt();
-	pit_init(250);
 	
 	register_syscall_handler(0x01, (syscall_t) syscall_exit);
 	register_syscall_handler(0x02, (syscall_t) syscall_fork);

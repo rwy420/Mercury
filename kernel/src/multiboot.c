@@ -17,6 +17,7 @@ static Elf32_Shdr* kernel_strtab;
 void mb_confirm(uint32_t multiboot, uint32_t magic)
 {
 	mb = (multiboot_info_t*) multiboot;
+
 	if(magic != MULTIBOOT_BOOTLOADER_MAGIC) panic("Multiboot header is invalid", 0);
 }
 

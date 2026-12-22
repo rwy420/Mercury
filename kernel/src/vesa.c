@@ -91,6 +91,8 @@ void vesa_clear()
 
 void vesa_map(PageDirectory* pd)
 {
+	dbgprintf("VESA FB: 0x%x", g_vesa_info.fb);
+
 	for(int i = 0; i  < g_vesa_info.fb_height * g_vesa_info.fb_width * 4; i += PAGE_SIZE)
 	{
 		void* address = (void*) (g_vesa_info.fb + i);
