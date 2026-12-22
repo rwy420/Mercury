@@ -75,8 +75,8 @@ void handle_gp(CPUState* cpu)
 
 void handle_pf(CPUState* cpu)
 {
-	uint32_t address = 0;
-	__asm__ __volatile__("movl %%CR2, %0" : "=r" (address));
+	uint64_t address = 0;
+	__asm__ __volatile__("mov %%CR2, %0" : "=r" (address));
 
 	dbgprintf("Page fault at address 0x%x error: 0x%x\n", address, cpu->error_code);
 

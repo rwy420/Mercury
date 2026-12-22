@@ -8,7 +8,7 @@ extern uint32_t kernel_end_address;
 void stack_trace(CPUState* cpu)
 {
 	StackFrame* frame;
-	__asm__ volatile("movl %%ebp, %0" : "=r" (frame));
+	__asm__ volatile("mov %%rbp, %0" : "=r" (frame));
 
 	kprintf("\nKernel Stacktrace: (Exception at 0x%x)\n", cpu->eip);
 

@@ -1,11 +1,11 @@
-GCCPARAMS = -m32 -Iinclude -nostdlib -fno-builtin -fno-exceptions -fno-omit-frame-pointer \
-			-fno-leading-underscore -fno-stack-protector -Wwrite-strings \
+GCCPARAMS = -m64 -Iinclude -nostdlib -fno-builtin -fno-exceptions -fno-omit-frame-pointer -fno-pic \
+			-fno-leading-underscore -fno-stack-protector -Wwrite-strings -mno-red-zone -mcmodel=kernel \
 			-Os -ffunction-sections -fdata-sections -mno-sse -msoft-float -finline-small-functions -fstrict-volatile-bitfields
 
-NASMPARAMS = -felf32
-LDPARAMS = -melf_i386
+NASMPARAMS = -felf64
+LDPARAMS = -melf_x86_64
 
-SRC_DIRS := asm src src/common src/exec/elf32 src/exec src/fs src/fs/devfs src/fs/vfs src/fs/ustar src/fs/fat src/fs/fat32 src/hardware src/memory \
+SRC_DIRS := x86 src src/common src/exec/elf32 src/exec src/fs src/fs/devfs src/fs/vfs src/fs/ustar src/fs/fat src/fs/fat32 src/hardware src/memory \
 			src/net src/driver src/driver/ata src/driver/ps2 src/driver/sata src/driver/vga
 BUILD_DIR := build
 
@@ -14,7 +14,7 @@ ASM_SOURCES := $(wildcard $(addsuffix /*.asm, $(SRC_DIRS)))
 
 C_OBJECTS := $(patsubst %.c, $(BUILD_DIR)/%.o, $(C_SOURCES))
 ASM_OBJECTS := $(patsubst %.asm, $(BUILD_DIR)/%.o, $(ASM_SOURCES))
-OBJECTS := $(ASM_OBJECTS) $(C_OBJECTS)
+OBJECTS := $(ASM_OBJECTS) $(ASM_OBJECTS32) $(C_OBJECTS)
 
 $(BUILD_DIR)/%.o: %.asm
 	@mkdir -p $(dir $@)

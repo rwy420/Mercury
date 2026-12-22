@@ -238,7 +238,7 @@ ctx_switch:
 			}
 
 			g_tss.esp0 = g_current_task->kernel_stack_top;
-			__asm__ volatile("movl %%EAX, %%CR3" : : "a" ((uint32_t) g_current_task->mm->pd));
+			__asm__ volatile("mov %%RAX, %%CR3" : : "a" ((uint64_t) g_current_task->mm->pd));
 			
 			return (uint32_t) g_current_task->kernel_esp;
 		}

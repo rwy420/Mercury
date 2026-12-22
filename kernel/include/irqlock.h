@@ -5,14 +5,14 @@
 
 static inline uint32_t irq_lock()
 {
-	uint32_t f;
-	__asm__ volatile("pushfl; popl %0; cli" : "=r" (f) :: "memory");
+	uint64_t f;
+	__asm__ volatile("pushf; pop %0; cli" : "=r" (f) :: "memory");
 	return f;
 }
 
-static inline void irq_unlock(uint32_t f)
+static inline void irq_unlock(uint64_t f)
 {
-	__asm__ volatile("pushl %0; popfl" :: "r" (f) : "memory", "cc");
+	__asm__ volatile("push %0; popf" :: "r" (f) : "memory", "cc");
 }
 
 #endif
