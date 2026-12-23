@@ -6,7 +6,7 @@ syscall_t handlers[256];
 
 void syscall(CPUState* cpu)
 {
-	uint32_t syscall = cpu->eax;
+	uint32_t syscall = cpu->rax;
 
 	if(!handlers[syscall])
 	{
@@ -14,7 +14,7 @@ void syscall(CPUState* cpu)
 		return;
 	}
 
-	cpu->eax = handlers[syscall](cpu);
+	cpu->rax = handlers[syscall](cpu);
 }
 
 void register_syscall_handler(uint32_t syscall, syscall_t handler)

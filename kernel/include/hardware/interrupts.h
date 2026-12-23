@@ -8,18 +8,19 @@
 
 typedef struct
 {
-	uint16_t size;
-	uint32_t address;
+	uint16_t limit;
+	uint64_t base;
 } __attribute__((packed)) IDT;
 
 typedef struct
 {
-	uint16_t offset_low;
-	uint16_t segment_selector;
-
-	uint8_t reserved;
-	uint8_t type_attribute;
-	uint16_t offset_high;
+	uint16_t isr_low;
+	uint16_t kernel_cs;
+	uint8_t ist;
+	uint8_t attributes;
+	uint16_t isr_mid;
+	uint32_t isr_high;
+	uint32_t reserved;
 } __attribute__((packed)) IDTDescriptor;
 
 void install_idt();
@@ -56,25 +57,33 @@ void handle_irq_129();
 
 typedef struct
 {
-	uint32_t eax;
-	uint32_t ebx;
-	uint32_t ecx;
-	uint32_t edx;
-	uint32_t esi;
-	uint32_t edi;
-	uint32_t ebp;
+    	uint64_t rax;
+	uint64_t rcx;
+	uint64_t rdx;
+	uint64_t rbx;
+	uint64_t rbp;
+	uint64_t rsi;
+	uint64_t rdi;
+	uint64_t r8;
+	uint64_t r9;
+	uint64_t r10;
+	uint64_t r11;
+	uint64_t r12;
+	uint64_t r13;
+	uint64_t r14;
+	uint64_t r15;
 
-	uint32_t error_code;
-	uint32_t eip;
-	uint32_t cs;
-	uint32_t eflags;
-	uint32_t esp;
-	uint32_t ss;
+	uint64_t error_code;
+	uint64_t rip;
+	uint64_t cs;
+	uint64_t eflags;
+	uint64_t rsp;
+	uint64_t ss;
 } __attribute__((packed)) CPUState;
 
 typedef void (*isr_t)(CPUState* cpu);
 
 void register_interrupt_handler(uint8_t n, isr_t handler);
-uint32_t interrupt_handler(uint32_t interrupt, uint32_t esp);
+uint64_t interrupt_handler(uint64_t interrupt, uint64_t esp);
 
 #endif 

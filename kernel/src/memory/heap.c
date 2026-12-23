@@ -3,9 +3,11 @@
 #include <string.h>
 #include <irqlock.h>
 
+extern PML4T* g_kernel_pmlt4;
+
 MemoryChunk* first;
 
-uint32_t heap_init(size_t start, size_t size)
+int heap_init(size_t start, size_t size)
 {
 	if(size < sizeof(MemoryChunk))
 	{
@@ -21,14 +23,9 @@ uint32_t heap_init(size_t start, size_t size)
 		first->size = size - sizeof(MemoryChunk);
     	}
 
-	uint32_t max = 0;
-	for(uint32_t address = 0xC0400000; address < start + size - 0x200000; address += PAGE_SIZE)
-	{
-		max = address + 0x1000;
-		map_page((void*) address, (void*) address);
-	}
+	map_area(g_kernel_pmlt4, start, start, P_PRESENT | P_RW, size / PAGE_SIZE);
 
-	return max;
+	return 0;
 }
         
 void* kmalloc(size_t size)

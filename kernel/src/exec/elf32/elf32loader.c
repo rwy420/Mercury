@@ -8,7 +8,7 @@
 #include <string.h>
 #include <errno.h>
 
-extern PageDirectory* g_kernel_pd;
+extern PML4T* g_kernel_pmlt4;
 
 static char* elf32_get_section_name(uint8_t* elf, Elf32_Shdr* shdr, int index)
 {
@@ -28,7 +28,7 @@ void* elf32_get_entry(Elf32_Ehdr* hdr, Elf32_Load_Info* load_info)
 ssize_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
 {
 	// Determine total size for allocation
-	uint32_t min_vaddr = 0xFFFFFFFF, max_vaddr = 0;
+	uint64_t min_vaddr = 0xFFFFFFFFFFFFFFFF, max_vaddr = 0;
 
 	for(int i = 0; i < hdr->e_phnum; i++)
 	{
@@ -47,7 +47,7 @@ ssize_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info* 
 
 	uint32_t num_frames = ALIGN_UP(total_size, PAGE_SIZE) / PAGE_SIZE;
 	
-	void* pages = mm_alloc_pages(load_info->mm, (void*) min_vaddr, num_frames, PTE_PRESENT | PTE_RW | PTE_USER);
+	void* pages = mm_alloc_pages(load_info->mm, (void*) min_vaddr, num_frames, P_PRESENT | P_RW | P_USER);
 	if(!pages) return -ENOMEM;
 
 	for (int i = 0; i < hdr->e_phnum; ++i)

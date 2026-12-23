@@ -3,7 +3,7 @@
 #include <memory/frames.h>
 #include <memory/paging.h>
 
-extern PageDirectory* g_kernel_pd;
+/*extern PageDirectory* g_kernel_pd;
 
 DMARegion* dma_create(size_t size)
 {
@@ -30,4 +30,4 @@ void dma_free(DMARegion* region)
 {
 	free_frames((void*) region->phys, region->size / FRAME_SIZE);
 	kfree(region);
-}
+}*/

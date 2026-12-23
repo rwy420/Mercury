@@ -1,7 +1,6 @@
 #include "vm.h"
 #include <kernel.h>
 #include <printf.h>
-#include <thread.h>
 #include <multiboot.h>
 #include <syscall.h>
 #include <fd.h>
@@ -10,6 +9,7 @@
 #include <multitasking.h>
 #include <types.h>
 #include <panic.h>
+#include <tss.h>
 #include <exec/elf32/elf32loader.h>
 #include <memory/gdt.h>
 #include <driver/driver.h>
@@ -47,7 +47,7 @@ uint32_t mem_manager_end;
 VesaInfo g_vesa_info;
 multiboot_module_t* multiboot_modules;
 
-extern PageDirectory* g_kernel_pd;
+extern PML4T* g_kernel_pmlt4;
 
 static void kthread_init();
 
@@ -56,37 +56,38 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	kernel_start_address = (uint32_t) &ld_kernel_start;
 	kernel_end_address = ALIGN_UP((uint32_t) &ld_kernel_end, PAGE_SIZE);
 
+	paging_init();
+
+	register_interrupt_handler(0x20, (isr_t) pit_handle_interrupt);
+	pit_init(250);
+	install_tss();
+	install_idt();
+
 	mb_confirm(multiboot, magic);
-	//mb_get_kernel_syms();
+	//mb_get_kernel_syms(); //FIXME
 
 	mb_get_vesa(&g_vesa_info);
    
-	paging_init();
-	pit_init(250);
-
 	size_t heap_size = 0x1000000;
-	uint32_t heap_start = 0xC0300000; //TODO: Calculate an address, need to do this so GRUB's kernel SHDR's don't get overwriten
-	uint32_t heap_max = 0;//heap_init(heap_start, heap_size);
+	uint32_t heap_start = kernel_end_address;
+//	heap_init(heap_start, heap_size);
 
-	vesa_init();
-	vesa_map(g_kernel_pd);
-	vesa_clear();
+	//vesa_init();
+	//vesa_map(g_kernel_pmlt4);
+	//vesa_clear();
 
-
-	kprintf("<GRUB> VESA resolution set to %ux%u\n", g_vesa_info.fb_width, g_vesa_info.fb_height);
+	dbgprintf("ok");
 
 	for(;;);
 
-	segments_install_gdt();
-	install_idt();
+
+
+	kprintf("<GRUB> VESA resolution set to %ux%u\n", g_vesa_info.fb_width, g_vesa_info.fb_height);
 
 	multiboot_modules = mb_init_modules();
 
 	kprintf("<Mercury> Loading Mercury kernel... \n");
 	kprintf("<Mercury> Kernel heap of %u MB initialized\n", (uint32_t) heap_size / 0x400 / 0x400);
-	kprintf("<Mercury> Kernel heap mapped up to 0x%x\n", (uint32_t) heap_max);
-
-
 	
 	register_syscall_handler(0x01, (syscall_t) syscall_exit);
 	register_syscall_handler(0x02, (syscall_t) syscall_fork);
@@ -129,15 +130,9 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 
 	register_interrupt_handler(0x80, (isr_t) syscall);
 
-	size_t frame_allocator_size = 0x40000000;
-	uint32_t frame_allocator_start = FRAME_ALLOC_PADDR;
-
-	frame_allocator_init(frame_allocator_start, frame_allocator_size);
-	kprintf("<Mercury> Frame allocator of %u MB initialized\n", (uint32_t) frame_allocator_size / 0x400 / 0x400);
-	
 	tasks_init();
 
-	if(!kthread_create("init", kthread_init)) panic("Could not create init process", 0);
+	//if(!kthread_create("init", kthread_init)) panic("Could not create init process", 0);
 
 	pit_set_schedule(1);
 

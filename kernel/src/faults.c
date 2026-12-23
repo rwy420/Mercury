@@ -138,7 +138,7 @@ void terminate_or_panic(const char* reason, CPUState* cpu)
 {
 	int task = (!(g_current_task->flags & TASK_KERNEL) || cpu->cs == USER_CODE_SEGMENT);
 
-	dbgprintf("Exception at 0x%x\n", cpu->eip);
+	dbgprintf("Exception at 0x%x\n", cpu->rip);
 
 	if(!task) vesa_clear();
 	if(cpu->cs == KERNEL_CODE_SEGMENT) stack_trace(cpu);

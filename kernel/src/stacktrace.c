@@ -10,7 +10,7 @@ void stack_trace(CPUState* cpu)
 	StackFrame* frame;
 	__asm__ volatile("mov %%rbp, %0" : "=r" (frame));
 
-	kprintf("\nKernel Stacktrace: (Exception at 0x%x)\n", cpu->eip);
+	kprintf("\nKernel Stacktrace: (Exception at 0x%x)\n", cpu->rip);
 
 	for(int i = 0; i < STACK_TRACE_MAX_DEPTH; i++)
 	{

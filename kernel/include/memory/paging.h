@@ -3,96 +3,60 @@
 
 #include <types.h>
 #include <hardware/interrupts.h>
+#include <memory/layout.h>
 
-#define PAGES_PER_TABLE 1024
-#define TABLES_PER_DIRECTORY 1024
-
-#define PAGING_STRUCT_NENTRIES
+#define PADDR_MASK 0xFFFFFFFFFF000ULL 
+#define PSTRUCT_NENTRIES 512
 #define PAGE_SIZE 4096
 
-#define SET_FRAME(entry, addr) (*(entry) = (*(entry) & 0xFFF) | ((addr) & 0xFFFFF000))
-#define EXTRACT_FRAME(val) ((val) & 0xFFFFF000)
-#define PAGE_PHYS_ADDRESS(entry_ptr) ((*(entry_ptr)) & 0xFFFFF000)
+#define PHYS_TO_VIRT(addr) 	(addr + PHYS_BASE)	
 
-#define PD_INDEX(addr) (((addr) >> 22) & 0x3FF)
-#define PT_INDEX(addr) (((addr) >> 12) & 0x3FF)
-
-#define PML4T_INDEX(addr)
-#define PDPT_INDEX(addr)
-#define PDT_INDEX(addr)
-#define _PT_INDEX(addr)
+#define PML4T_INDEX(addr) 	(((addr) >> 39) & 0x1FF)
+#define PDPT_INDEX(addr) 	(((addr) >> 30) & 0x1FF)
+#define PDT_INDEX(addr) 	(((addr) >> 21) & 0x1FF)
+#define PT_INDEX(addr) 		(((addr) >> 12) & 0x1FF)
 
 typedef enum
 {
-	PTE_PRESENT = 0x01,
-	PTE_RW = 0x02,
-	PTE_USER = 0x04,
-	PTE_WRITE_THROUGH = 0x08,
-	PTE_CACHE_DISABLE = 0x10,
-	PTE_ACCESSED = 0x20,
-	PTE_DIRTY = 0x40,
-	PTE_PAT = 0x80,
-	PTE_GLOBAL = 0x100,
-	PTE_FRAME = 0xFFFFF000
-} PAGE_TABLE_FLAGS;
-
-typedef enum
-{
-	PDE_PRESENT = 0x01,
-	PDE_RW = 0x02,
-	PDE_USER = 0x04,
-	PDE_WRITE_THROUGH = 0x08,
-	PDE_CACHE_DISABLE = 0x10,
-	PDE_ACCESSED = 0x20,
-	PDE_DIRTY = 0x40,
-	PDE_PAGE_SIZE = 0x80,
-	PDE_GLOBAL = 0x100,
-	PDE_PAT = 0x2000,
-	PDE_FRAME = 0xFFFFF000
-} PAGE_DIRECTORY_FLAGS;
+	P_PRESENT 	= 0x01,
+	P_RW 		= 0x02,
+	P_USER 		= 0x04,
+	P_WRITE_THROUGH = 0x08,
+	P_DISABLE_CACHE = 0x10,
+	P_ACCESSED 	= 0x20,
+	P_DIRTY 	= 0x40,
+	P_HUGE_PAGE 	= 0x80,
+	P_GLOBAL 	= 0x100,
+	P_NO_EXEC 	= 0x8000000000000000
+} PFLAGS;
 
 typedef struct
 {
-	uint32_t entries[PAGES_PER_TABLE];
-} PageTable;
+	uint64_t entries[PSTRUCT_NENTRIES];
+} PML4T;
 
 typedef struct
 {
-	uint32_t entries[TABLES_PER_DIRECTORY];
-} PageDirectory;
+	uint64_t entries[PSTRUCT_NENTRIES];
+} PDPT;
 
 typedef struct
 {
-	uint64_t entries[PAGING_STRUCT_NENTRIES];
-} PagMapL4Table;
+	uint64_t entries[PSTRUCT_NENTRIES];
+} PDT;
 
 typedef struct
 {
-	uint64_t entries[PAGING_STRUCT_NENTRIES];
-} PageDirectoryPtrTable;
+	uint64_t entries[PSTRUCT_NENTRIES];
+} PT;
 
-typedef struct
-{
-	uint64_t entries[PAGING_STRUCT_NENTRIES];
-} PageDirectoryTable;
+uint64_t virtual_to_physical(PML4T* pml4t, uint64_t virt);
 
-typedef struct
-{
-	uint64_t entries[PAGING_STRUCT_NENTRIES];
-} _PageTable;
+int map(PML4T* pml4t, uint64_t virt, uint64_t phys, uint32_t flags);
+int unmap(PML4T* pml4t, uint64_t virt);
+int map_area(PML4T* pml4t, uint64_t virt, uint64_t phys, uint32_t flags, size_t num_pages);
+int unmap_area(PML4T* pml4t, uint64_t virt, size_t num_pages);
 
-uint32_t virtual_to_physical(void* v_address);
-uint32_t virtual_to_physical_pd(PageDirectory* pd, void* v_address);
-
-void flush_tlb_entry(uint32_t v_address);
-void map_page_pd(PageDirectory* pd, void* p_address, void* v_address);
-void map_page(void* p_address, void* v_address);
-void map_page_pd_flags(PageDirectory* pd, void* p_address, void* v_address, int flags);
-void unmap(PageDirectory* pd, void* v_address);
-
-void map_area(PageDirectory* pd, void* p_address, void* v_address, size_t num_pages, int flags);
-void unmap_area(PageDirectory* pd, void* v_address, size_t num_pages);
-
-void paging_init();
+PML4T* paging_init();
 
 #endif 

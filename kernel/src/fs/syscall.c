@@ -6,9 +6,9 @@ extern FileDescriptor g_file_descriptors[MAX_FD_COUNT];
 
 ssize_t syscall_read(CPUState* cpu)
 {
-	uint32_t fd = cpu->ebx;
-	char* buffer = (char*) cpu->ecx;
-	ssize_t length = cpu->edx;
+	uint32_t fd = cpu->rbx;
+	char* buffer = (char*) cpu->rcx;
+	ssize_t length = cpu->rdx;
 
 	ssize_t bytes = read(fd, buffer, length);
 
@@ -17,9 +17,9 @@ ssize_t syscall_read(CPUState* cpu)
 
 ssize_t syscall_write(CPUState* cpu)
 {
-	uint32_t fd = cpu->ebx;
-	char* buffer = (char*) cpu->ecx;
-	ssize_t length = cpu->edx;
+	uint32_t fd = cpu->rbx;
+	char* buffer = (char*) cpu->rcx;
+	ssize_t length = cpu->rdx;
 
 	ssize_t bytes = write(fd, buffer, length);
 
@@ -28,8 +28,8 @@ ssize_t syscall_write(CPUState* cpu)
 
 int syscall_open(CPUState* cpu)
 {
-	char* filename = (char*) cpu->ebx;
-	int flags = cpu->ecx;
+	char* filename = (char*) cpu->rbx;
+	int flags = cpu->rcx;
 
 	int fd = open(filename);
 
@@ -38,7 +38,7 @@ int syscall_open(CPUState* cpu)
 
 int syscall_close(CPUState* cpu)
 {
-	uint32_t fd = cpu->ebx;
+	uint32_t fd = cpu->rbx;
 	return -ENOSYS;
 }
 
@@ -49,9 +49,9 @@ int syscall_lseek(CPUState* cpu)
 
 ssize_t syscall_getdents(CPUState* cpu)
 {
-	uint32_t fd_idx = cpu->ebx;
-	DirEnt* buffer = (DirEnt*) cpu->ecx;
-	size_t count = cpu->edx;
+	uint32_t fd_idx = cpu->rbx;
+	DirEnt* buffer = (DirEnt*) cpu->rcx;
+	size_t count = cpu->rdx;
 
 	FileDescriptor* fd = &g_file_descriptors[fd_idx];
 

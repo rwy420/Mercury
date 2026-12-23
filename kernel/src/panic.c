@@ -11,8 +11,8 @@ void panic(const char* reason, CPUState* cpu)
 
 	if(cpu)
 	{
-		kprintf("EIP: 0x%x\n", cpu->eip);
-		if(cpu->cs == USER_CODE_SEGMENT) kprintf("ESP: 0x%x\n", cpu->esp);
+		kprintf("EIP: 0x%x\n", cpu->rip);
+		if(cpu->cs == USER_CODE_SEGMENT) kprintf("ESP: 0x%x\n", cpu->rsp);
 		kprintf("CPU ERROR: 0x%x\n", cpu->error_code);
 		kprintf("EFLAGS: 0x%x\n", cpu->eflags);
 		kprintf("CS: 0x%x\n", cpu->cs);

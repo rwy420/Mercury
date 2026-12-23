@@ -16,10 +16,10 @@ static void emit_string(format_output_t* out, char* str)
 	}
 }
 
-static void emit_unsigned(format_output_t* out, uint32_t value, uint32_t base, int uppercase)
+static void emit_unsigned(format_output_t* out, uint64_t value, uint32_t base, int uppercase)
 {
 	char* digits = uppercase ? "0123456789ABCDEF" : "0123456789abcdef";
-	char buffer[32];
+	char buffer[64];
 	size_t i = 0;
 
 	do {
@@ -83,7 +83,7 @@ void format(format_output_t* out, const char* fmt, va_list args)
 
 			case 'd': //TODO Signed integer type
 			case 'i': // Signed integer
-				int32_t value;
+				int64_t value;
 
 				switch(len)
 				{
@@ -100,18 +100,18 @@ void format(format_output_t* out, const char* fmt, va_list args)
 						break;
 
 					default:
-						value = va_arg(args, int32_t);
+						value = va_arg(args, int64_t);
 						break;
 				}
 
-				uint32_t mag;
+				uint64_t mag;
 
 				if(value < 0)
 				{
 					emit(out, '-');
-					mag = -(uint32_t) value;
+					mag = -(uint64_t) value;
 				}
-				else mag = (uint32_t) value;
+				else mag = (uint64_t) value;
 
 				emit_unsigned(out, mag, 10, 0);
 				break;
@@ -142,7 +142,7 @@ void format(format_output_t* out, const char* fmt, va_list args)
 				break;
 
 			case 'x': // Lowercase hex
-				uint32_t xvalue;
+				uint64_t xvalue;
 
 				switch(len)
 				{
@@ -155,11 +155,11 @@ void format(format_output_t* out, const char* fmt, va_list args)
 						break;*/
 
 					case LEN_SIZE:
-						xvalue = va_arg(args, uint32_t);
+						xvalue = va_arg(args, uint64_t);
 						break;
 
 					default:
-						xvalue = va_arg(args, uint32_t);
+						xvalue = va_arg(args, uint64_t);
 						break;
 				}
 

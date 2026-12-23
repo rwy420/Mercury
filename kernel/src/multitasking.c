@@ -15,6 +15,7 @@
 #include <printf.h>
 #include <vm.h>
 #include <irqlock.h>
+#include <tss.h>
 
 Task* g_task_list;
 volatile Task* g_current_task;
@@ -22,7 +23,7 @@ volatile Task* g_current_task;
 pid_t next_pid = 0;
 
 extern TSS g_tss;
-extern PageDirectory* g_kernel_pd;
+extern PML4T* g_kernel_pmlt4;
 
 void idle_task()
 {
@@ -119,7 +120,7 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
 
 	void* kernel_stack = task_alloc_kstack(task);
 
-	CPUState* cpu_state = (CPUState*) virtual_to_physical((void*) ((uint32_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState)); 
+	CPUState* cpu_state = (CPUState*) virtual_to_physical(g_current_task->mm->pd, ((uint64_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState)); 
 
 	task->kernel_stack_top = ((uint32_t) kernel_stack) + KSTACK_SIZE;
 	task->kernel_esp = (uint32_t) cpu_state;
@@ -135,7 +136,7 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
 		task->stack_top = 0;
 		task->stack_size = 0;
 		
-		cpu_state->esp = task->kernel_esp;
+		cpu_state->rsp = task->kernel_esp;
 	}
 	else
 	{
@@ -149,14 +150,14 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
 		task->stack_top = (uint32_t) stack + stack_size;
 		task->stack_size = stack_size;
 
-		cpu_state->esp = USER_STACK_VADDR + stack_size - 0x20;
+		cpu_state->rsp = USER_STACK_VADDR + stack_size - 0x20;
 	}
 
-	cpu_state->ebp = 0;
-	cpu_state->eip = (uint32_t) entry;
+	cpu_state->rbp = 0;
+	cpu_state->rip = (uint32_t) entry;
 
 	task->state = TASK_WAITING;
-	task->esp = cpu_state->esp;
+	task->esp = cpu_state->rsp;
 
 	insert_task(task);
 
@@ -169,7 +170,7 @@ void free_task_stack(Task* task)
 
 void* task_alloc_stack(Task* task, size_t size)
 {
-	void* stack = mm_alloc_pages(task->mm, (void*) USER_STACK_VADDR, size / PAGE_SIZE, PTE_PRESENT | PTE_RW | PTE_USER);
+	void* stack = mm_alloc_pages(task->mm, (void*) USER_STACK_VADDR, size / PAGE_SIZE, P_PRESENT | P_RW | P_USER);
 	return stack;
 }
 
@@ -237,7 +238,7 @@ ctx_switch:
 				__asm__ volatile("mov %AX, %GS");
 			}
 
-			g_tss.esp0 = g_current_task->kernel_stack_top;
+			g_tss.rsp[0] = g_current_task->kernel_stack_top;
 			__asm__ volatile("mov %%RAX, %%CR3" : : "a" ((uint64_t) g_current_task->mm->pd));
 			
 			return (uint32_t) g_current_task->kernel_esp;

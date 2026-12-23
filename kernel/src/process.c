@@ -13,6 +13,7 @@
 #include <fs/vfs/vfs.h>
 #include <vm.h>
 #include <errno.h>
+#include <tss.h>
 
 extern Task* g_task_list;
 extern volatile Task* g_current_task;
@@ -21,7 +22,7 @@ extern TSS g_tss;
 void syscall_exit(CPUState* cpu)
 {
 	irq_lock();
-	kprintf("\nProcess exited with code %i\n", (uint32_t) cpu->ebx);
+	kprintf("\nProcess exited with code %i\n", (uint32_t) 0/*cpu->*/);
 	kill_task(g_current_task);
 
 	Task* parent = g_current_task->parent;
@@ -38,9 +39,9 @@ pid_t syscall_fork(CPUState* cpu)
 
 int syscall_waitpid(CPUState* cpu)
 {
-	pid_t pid = cpu->ebx; //-1 = any child
-	int* stat = (int*) cpu->ecx;
-	int options = cpu->edx;
+	pid_t pid = cpu->rbx; //-1 = any child
+	int* stat = (int*) cpu->rcx;
+	int options = cpu->rdx;
 	int has_child = 0;
 
 	for(;;)
@@ -84,9 +85,9 @@ step:
 
 int syscall_execve(CPUState* cpu)
 {
-	const char* path = (char*) cpu->ebx;
-	const char** argv = (const char**) cpu->ecx;
-	const char** envp = (const char**) cpu->edx;
+	const char* path = (char*) cpu->rbx;
+	const char** argv = (const char**) cpu->rcx;
+	const char** envp = (const char**) cpu->rdx;
 
 	int err = execve(path, argv, 0);
 	
@@ -106,8 +107,7 @@ static void setup_task_stack(Task* task, const char** argv, const char** envp)
 	// TODO: envp passing
 	if(!argv) return;
 
-	void* stack = kmap((void*) virtual_to_physical_pd(task->mm->pd, (void*) USER_STACK_VADDR + 
-				task->stack_size - PAGE_SIZE));
+	void* stack = kmap((void*) virtual_to_physical(task->mm->pd, USER_STACK_VADDR + task->stack_size - PAGE_SIZE));
 	stack += task->esp & 0xFFF;
 	uint32_t* argc = stack;
 	uint32_t* ptrs = (uint32_t*) (stack + sizeof(uint32_t*));
@@ -144,7 +144,7 @@ pid_t fork()
 	
 	void* kernel_stack = task_alloc_kstack(child);
 
-	CPUState* cpu_state = (CPUState*) virtual_to_physical((void*) ((uint32_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState)); 
+	CPUState* cpu_state = (CPUState*) virtual_to_physical(parent->mm->pd, ((uint64_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState)); 
 
 	child->kernel_stack_top = ((uint32_t) kernel_stack) + KSTACK_SIZE;
 	child->kernel_esp = (uint32_t) cpu_state;
@@ -155,21 +155,21 @@ pid_t fork()
 
 	child->stack_size = parent->stack_size;
 	
-	cpu_state->esp = parent_cpu->esp;
+	cpu_state->rsp = parent_cpu->rsp;
 
-	cpu_state->ebp = parent_cpu->ebp;
-	cpu_state->eip = parent_cpu->eip;
+	cpu_state->rbp = parent_cpu->rbp;
+	cpu_state->rip = parent_cpu->rip;
 
-	cpu_state->eax = parent_cpu->eax;
-	cpu_state->ebx = parent_cpu->ebx;
-	cpu_state->ecx = parent_cpu->ecx;
-	cpu_state->edx = parent_cpu->edx;
-	cpu_state->edi = parent_cpu->edi;
+	cpu_state->rax = parent_cpu->rax;
+	cpu_state->rbx = parent_cpu->rbx;
+	cpu_state->rcx = parent_cpu->rcx;
+	cpu_state->rdx = parent_cpu->rdx;
+	cpu_state->rdi = parent_cpu->rdi;
 
-	child->esp = cpu_state->esp;
-	cpu_state->eax = 0;
+	child->esp = cpu_state->rsp;
+	cpu_state->rax = 0;
 
-	for(int pdi = 1; pdi < PD_INDEX(KERNEL_VADDR); pdi++)
+	/*for(int pdi = 1; pdi < PD_INDEX(KERNEL_VADDR); pdi++)
 	{
 		uint32_t entry = parent_mm->pd->entries[pdi];
 
@@ -204,7 +204,7 @@ pid_t fork()
 			memcpy(temp, (void*) virt, PAGE_SIZE);
 			kunmap(temp);
 		}
-	}
+	}*/
 
 	child->parent = parent;
 	insert_task(child);
@@ -255,7 +255,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	task.kernel_esp = (uint32_t) cpu_state;
 
 	uint32_t esp = ((uint32_t) USER_STACK_VADDR) + task.stack_size - 0x200; // Make space for argv and argc FIXME potentially
-	copy_to_mm(task.mm, &esp, &cpu_state->eip, sizeof(uint32_t));
+	copy_to_mm(task.mm, &esp, &cpu_state->rip, sizeof(uint32_t));
 
 	task.esp = esp;
 
@@ -269,7 +269,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	__asm__ volatile("cli");
 	mm_destroy(g_current_task->mm);
 	memcpy(g_current_task, &task, sizeof(Task));
-	g_tss.esp0 = task.kernel_stack_top;
+	g_tss.rsp[0] = task.kernel_stack_top;
 	execve_leave((uint32_t) entry, task.esp, (uint32_t) task.mm->pd, task.kernel_stack_top);
 
 	__asm__ volatile("ud2");

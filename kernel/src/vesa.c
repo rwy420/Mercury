@@ -89,13 +89,8 @@ void vesa_clear()
 	memset(vesa_fb, 0x0, g_vesa_info.fb_height * g_vesa_info.fb_width * 4);
 }
 
-void vesa_map(PageDirectory* pd)
+void vesa_map(PML4T* pd)
 {
-	dbgprintf("VESA FB: 0x%x", g_vesa_info.fb);
-
-	for(int i = 0; i  < g_vesa_info.fb_height * g_vesa_info.fb_width * 4; i += PAGE_SIZE)
-	{
-		void* address = (void*) (g_vesa_info.fb + i);
-		map_page_pd(pd, address, address);
-	}
+	map_area(pd, g_vesa_info.fb, g_vesa_info.fb, ALIGN_UP((g_vesa_info.fb_height * g_vesa_info.fb_width) / PAGE_SIZE, PAGE_SIZE),
+			P_PRESENT | P_RW);
 }

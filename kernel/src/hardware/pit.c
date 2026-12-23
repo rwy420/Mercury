@@ -19,7 +19,7 @@ void pit_init(uint32_t hz)
 	pit_schedule = 0;
 }
 
-uint32_t pit_handle_interrupt(uint32_t esp)
+uint64_t pit_handle_interrupt(uint64_t esp)
 {
 	uint32_t lock = irq_lock();
 

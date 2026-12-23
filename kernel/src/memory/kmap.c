@@ -6,7 +6,6 @@
 
 static uint8_t kmap_bitmap[NUM_SLOTS / 8];
 
-extern PageDirectory* g_kernel_pd;
 
 void* find_slot()
 {
@@ -29,7 +28,7 @@ void* kmap(void* page)
 {
 	uint32_t lock = irq_lock();
 	char* slot = find_slot();
-	map_page_pd_flags(g_kernel_pd, page, slot, PTE_PRESENT | PTE_RW);
+	//map_page_pd_flags(g_kernel_pd, page, slot, PTE_PRESENT | PTE_RW);
 	irq_unlock(lock);
 	return slot;
 }
@@ -41,5 +40,5 @@ void kunmap(void* page)
 	kmap_bitmap[slot_idx / 8] &= ~(1 << (slot_idx % 8));
 
 	irq_unlock(lock);
-	unmap(g_kernel_pd, page);
+	//unmap(g_kernel_pd, page);
 }

@@ -6,136 +6,131 @@
 #include <memory/kmap.h>
 #include <vesa.h>
 #include <vm.h>
+#include <errno.h>
 
-static PageTable zero_table		__attribute__((aligned(PAGE_SIZE)));
-static PageTable kernel_tables[256]	__attribute__((aligned(PAGE_SIZE)));
-static PageDirectory kernel_pd		__attribute__((aligned(PAGE_SIZE)));
-static PageDirectory* current_pd	= 0;
+extern PML4T 	bootstrap_pml4t;
+extern PDPT 	bootstrap_pdpt0;
+extern PDT 	bootstrap_pdt0;
+extern PT 	bootstrap_pt0;
 
-PageDirectory* g_kernel_pd		= 0;
+PML4T* 		g_kernel_pmlt4;
 
-uint32_t virtual_to_physical(void* v_address)
+static PDPT 	pmap_pdpt __attribute__((aligned(PAGE_SIZE)));
+static PDT 	pmap_pdt0g __attribute__((aligned(PAGE_SIZE)));
+static PDT 	pmap_pdt1g __attribute__((aligned(PAGE_SIZE)));
+
+PDPT* p_pmap_pdpt = (PDPT*) KVIRT_TO_PHYS((uint64_t) &pmap_pdpt);
+PDT* p_pmap_pdt0g = (PDT*) KVIRT_TO_PHYS((uint64_t) &pmap_pdt0g);
+PDT* p_pmap_pdt1g = (PDT*) KVIRT_TO_PHYS((uint64_t) &pmap_pdt0g);
+
+static void flush_tlb_entry(uint64_t virt)
 {
-	return virtual_to_physical_pd(current_pd, v_address);
+	asm volatile("invlpg (%0)" : : "r" (virt) : "memory");
 }
 
-uint32_t virtual_to_physical_pd(PageDirectory* pd, void* v_address)
+static uint64_t* virt_to_pte(PML4T* pml4t, uint64_t virt)
 {
-    uint32_t virt = (uint32_t) v_address;
+	uint16_t pml4t_idx = PML4T_INDEX(virt);
+	uint16_t pdpt_idx = PDPT_INDEX(virt);
+	uint16_t pdt_idx = PDT_INDEX(virt);
+	uint16_t pt_idx = PT_INDEX(virt);
 
-    uint32_t pd_index = virt >> 22;
-    uint32_t pt_index = (virt >> 12) & 0x3FF;
-    uint32_t page_offset = virt & 0xFFF;
-
-    uint32_t pd_entry = pd->entries[pd_index];
-    uint32_t* page_table = (uint32_t*)(pd_entry & ~0xFFF);
-    uint32_t pt_entry = page_table[pt_index];
-
-    uint32_t phys_frame = pt_entry & ~0xFFF;
-    return phys_frame + page_offset;
-}
-
-void flush_tlb_entry(uint32_t v_address)
-{
-	asm volatile("invlpg (%0)" : : "r" ((uint64_t)v_address) : "memory");
-}
-
-void map_page_pd(PageDirectory* pd, void* phys_addr, void* virt_addr)
-{
-	map_page_pd_flags(pd, phys_addr, virt_addr, PDE_PRESENT | PDE_RW | PDE_USER);
-}
-
-void map_page_pd_flags(PageDirectory* pd, void* p_address, void* v_address, int flags)
-{
-    uint32_t paddr = (uint32_t)p_address;
-    uint32_t vaddr = (uint32_t)v_address;
-
-    uint32_t pd_index = PD_INDEX(vaddr);
-    uint32_t pt_index = PT_INDEX(vaddr);
-
-    // Allocate pt if necessary
-    if (!(pd->entries[pd_index] & PDE_PRESENT))
-	{	
-		PageTable* pt = (PageTable*) kmalloc_aligned(4096, 4096);
-		memset(pt, 0, sizeof(PageTable));
-        pd->entries[pd_index] = virtual_to_physical(pt) | flags;
-    }
-		
-	PageTable* pt = (PageTable*) PAGE_PHYS_ADDRESS(&pd->entries[pd_index]);
-    pt->entries[pt_index] = paddr | flags;
-}
-
-void map_page(void* p_address, void* v_address)
-{
-	map_page_pd(current_pd, p_address, v_address);
-}
-
-void unmap(PageDirectory* pd, void* v_address)
-{
-	uint32_t vaddr = (uint32_t) v_address;
-
-	uint32_t pd_index = PD_INDEX(vaddr);
-	uint32_t pt_index = PT_INDEX(vaddr);
-
-	if(!(pd->entries[pd_index] & PDE_PRESENT))
-	{
-		dbgprintf("UNMAP ON NON-PRESENT PT <0x%x>\n", vaddr);
-		return;
-	}
-
-	PageTable* pt = (PageTable*) PAGE_PHYS_ADDRESS(&pd->entries[pd_index]);
+	uint64_t* entry = &pml4t->entries[pml4t_idx];
+	if(!entry) return 0;
+	PDPT* pdpt = (PDPT*) (*entry & PADDR_MASK);
+	entry = &pdpt->entries[pdpt_idx];
+	if(!entry) return 0;
+	PDT* pdt = (PDT*) (*entry & PADDR_MASK);
+	entry = &pdt->entries[pdt_idx];
+	if (!entry) return 0;
+	PT* pt = (PT*) (*entry & PADDR_MASK);
 	
-	if(!pt)
-	{
-		dbgprintf("UNMAP ON UNMAPPED PAGE <0x%x>", vaddr);
-		return;
-	}
-
-	flush_tlb_entry(vaddr);
-	pt->entries[pt_index] &= ~PTE_PRESENT;
+	return &pt->entries[pt_idx];
 }
 
-void map_area(PageDirectory* pd, void* p_address, void* v_address, size_t num_pages, int flags)
+uint64_t virtual_to_physical(PML4T* pml4t, uint64_t virt)
 {
-	if(!flags) flags = PTE_PRESENT | PTE_RW;
-
-	for(int i = 0; i < num_pages; i++)
-	{
-		void* p_page = (void*) p_address + i * PAGE_SIZE;
-		void* v_page = (void*) v_address + i * PAGE_SIZE;
-		map_page_pd_flags(pd, p_page, v_page, flags);
-	}
+	return *virt_to_pte(pml4t, virt);
 }
 
-void unmap_area(PageDirectory* pd, void* v_address, size_t num_pages)
+int map(PML4T* pml4t, uint64_t virt, uint64_t phys, uint32_t flags)
 {
-	for(int i = 0; i < num_pages; i++)
+	uint16_t pml4t_idx = PML4T_INDEX(virt);
+	uint16_t pdpt_idx = PDPT_INDEX(virt);
+	uint16_t pdt_idx = PDT_INDEX(virt);
+	uint16_t pt_idx = PT_INDEX(virt);
+
+	uint64_t* entry = &pml4t->entries[pml4t_idx];
+	if(!entry)
 	{
-		void* v_page = (void*) v_address + i * PAGE_SIZE;
-		unmap(pd, v_page);
+		*entry = (uint64_t) alloc_frame() & PADDR_MASK;
+		dbgprintf("Allocated PDPT (0x%x) for 0x%x\n", *entry, virt);
+		if(!*entry) return -ENOMEM;
+		*entry &= P_PRESENT | P_RW;
 	}
+	PDPT* pdpt = (PDPT*) (*entry & PADDR_MASK);
+
+	entry = &pdpt->entries[pdpt_idx];
+	if(!entry)
+	{
+		*entry = (uint64_t) alloc_frame() & PADDR_MASK;
+		dbgprintf("Allocated PDT (0x%x) for 0x%x\n", *entry, virt);
+		if(!entry) return -ENOMEM;
+		*entry &= P_PRESENT | P_RW;
+	}
+	PDT* pdt = (PDT*) (*entry & PADDR_MASK);
+	
+	entry = &pdt->entries[pdt_idx];
+	if(!entry)
+	{
+		*entry = (uint64_t) alloc_frame() & PADDR_MASK;
+		dbgprintf("Allocated PT (0x%x) for 0x%x\n", *entry, virt);
+		if(!entry) return -ENOMEM;
+		*entry &= P_PRESENT | P_RW;
+	}
+	PT* pt = (PT*) (*entry & PADDR_MASK);
+
+	entry = &pt->entries[pt_idx];
+
+	*entry = virt & PADDR_MASK;
+	*entry &= flags;
+
+	return 0;
 }
 
-void paging_init()
+int unmap(PML4T* pml4t, uint64_t virt)
 {
-	/*g_kernel_pd = &kernel_pd;
 
-	for(uint32_t i = 0; i < 256; i++) kernel_pd.entries[768 + i] = ((uint32_t) &kernel_tables[i]) | PDE_PRESENT | PDE_RW;
+}
 
-	map_area(&kernel_pd, 0x0, (void*) KERNEL_VADDR, DIRECT_MAP_SIZE / PAGE_SIZE, 0);
+int map_area(PML4T* pml4t, uint64_t virt, uint64_t phys, uint32_t flags, size_t num_pages)
+{
+	for(uint64_t offset = 0; offset < num_pages * PAGE_SIZE; offset += PAGE_SIZE)
+		map(pml4t, virt + offset, phys + offset, flags);
 
-	for(uint32_t i = 0x0, frame = 0x0, virt = 0; i < 1024; i++, frame += PAGE_SIZE, virt += PAGE_SIZE)
-	{
-		uint32_t page = 0;
-		page |= PTE_PRESENT;
-		page |= PTE_RW;
-		SET_FRAME(&page, frame);
 
-		zero_table.entries[PT_INDEX(virt)] = page;
-	}
+	return 0;
+}
 
-	uint32_t* entry = &kernel_pd.entries[PD_INDEX(0)];
-	*entry |= PDE_PRESENT;
-	*entry |= PDE_RW;
-	SET_FRAME(entry, (uint32_t) &zero_table);*/
+int unmap_area(PML4T* pml4t, uint64_t virt, size_t num_pages)
+{
+
+}
+
+PML4T* paging_init()
+{
+	// Hardcoded physmap of the first two GB
+	for(int i = 0; i < 512; i++)
+		pmap_pdt0g.entries[i] = (i * 0x200000) | P_PRESENT | P_RW | P_HUGE_PAGE;
+
+	for(int i = 0; i < 512; i++)
+		pmap_pdt1g.entries[i] = (0x40000000 + i * 0x200000) | P_PRESENT | P_RW | P_HUGE_PAGE;
+
+	p_pmap_pdpt->entries[PDPT_INDEX(PHYS_BASE)] = ((uint64_t) p_pmap_pdt0g) | P_PRESENT | P_RW;
+	p_pmap_pdpt->entries[PDPT_INDEX(PHYS_BASE + 0x40000000)] = ((uint64_t) p_pmap_pdt1g) | P_PRESENT | P_RW;
+
+	bootstrap_pml4t.entries[PML4T_INDEX(PHYS_BASE)] = ((uint64_t) p_pmap_pdpt) | P_PRESENT | P_RW;
+	//bootstrap_pml4t.entries[0] = 0;
+
+	return g_kernel_pmlt4;
 }
