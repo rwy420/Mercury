@@ -29,8 +29,8 @@ uint32_t fat_get_next_cluster(BlkDev* dev, uint32_t fat_start, uint32_t cluster)
 
 void fat32_free(VFSNode* node);
 int fat32_open(VFSNode* node);
-ssize_t fat32_read(VFSNode* node, void* buffer, uint32_t offset, size_t length);
-ssize_t fat32_write(VFSNode* node, void* buffer, uint32_t offset, size_t length);
+ssize_t fat32_read(VFSNode* node, void* buffer, size_t offset, size_t length);
+ssize_t fat32_write(VFSNode* node, void* buffer, size_t offset, size_t length);
 int fat32_close(VFSNode* node);
 ssize_t fat32_get_size(VFSNode* node);
 

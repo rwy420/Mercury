@@ -53,12 +53,9 @@ _start:
 	and eax, 01111111111111111111111111111111b
 	mov cr0, eax
 
-	mov edi, bootstrap_pml4t
-	mov cr3, edi
-	xor eax, eax
-	mov ecx, 0x1000
-	rep stosd
-
+	mov eax, bootstrap_pml4t
+	mov cr3, eax
+	
 	; pml4t[0] = pdpt 
 	mov edi, cr3
 	mov eax, bootstrap_pdpt0

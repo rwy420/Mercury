@@ -110,7 +110,7 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
 {
 	if(next_pid > MAX_TASKS) return 0;
 	if(stack_size == 0) stack_size = PAGE_SIZE;
-	
+
 	Task* task = (Task*) kmalloc(sizeof(Task));
 	if(!task) return 0;
 	memset(task, 0, sizeof(Task));	
@@ -120,10 +120,10 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
 
 	void* kernel_stack = task_alloc_kstack(task);
 
-	CPUState* cpu_state = (CPUState*) virtual_to_physical(g_current_task->mm->pd, ((uint64_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState)); 
+	CPUState* cpu_state = (CPUState*) ((uint64_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState); 
 
-	task->kernel_stack_top = ((uint32_t) kernel_stack) + KSTACK_SIZE;
-	task->kernel_esp = (uint32_t) cpu_state;
+	task->kernel_stack_top = ((uint64_t) kernel_stack) + KSTACK_SIZE;
+	task->kernel_esp = (uint64_t) cpu_state;
 
 	stack_size = ALIGN_UP(stack_size, FRAME_SIZE);
 
@@ -154,7 +154,7 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
 	}
 
 	cpu_state->rbp = 0;
-	cpu_state->rip = (uint32_t) entry;
+	cpu_state->rip = (uint64_t) entry;
 
 	task->state = TASK_WAITING;
 	task->esp = cpu_state->rsp;
@@ -188,13 +188,13 @@ void* task_alloc_kstack(Task* task)
 	// the prior task's esp. This causes a page fault since that stack is not mapped in the new cr3's PD. kmalloc is a temporary fix since the
 	// kernel stack is available from all PD's.
 
-	void* kernel_stack = kmalloc( KSTACK_SIZE);
+	void* kernel_stack = (void*) PHYS_TO_VIRT((uint64_t) alloc_frames(4));
 
 	return kernel_stack;
 }
 
 //TODO this could probably do with a cleanup :) - too many special cases I feel like
-uint32_t schedule(uint32_t esp, char yield) 
+uint64_t schedule(uint64_t esp, char yield) 
 {
 	CPUState* cpu = (CPUState*) esp;
 
@@ -231,7 +231,7 @@ uint32_t schedule(uint32_t esp, char yield)
 ctx_switch:
 			if(!(g_current_task->flags & TASK_KERNEL))
 			{
-				__asm__ volatile("mov $0x23, %AX");
+				__asm__ volatile("mov $0x20, %AX");
 				__asm__ volatile("mov %AX, %DS");
 				__asm__ volatile("mov %AX, %ES");
 				__asm__ volatile("mov %AX, %FS");
@@ -239,9 +239,8 @@ ctx_switch:
 			}
 
 			g_tss.rsp[0] = g_current_task->kernel_stack_top;
-			__asm__ volatile("mov %%RAX, %%CR3" : : "a" ((uint64_t) g_current_task->mm->pd));
-			
-			return (uint32_t) g_current_task->kernel_esp;
+			__asm__ volatile("mov %%RAX, %%CR3" : : "a" ((uint64_t) g_current_task->mm->pml4t));
+			return g_current_task->kernel_esp;
 		}
 
 	} while(g_current_task != start);

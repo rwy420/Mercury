@@ -6,9 +6,9 @@
 typedef struct MemoryChunk
 {
 	struct MemoryChunk* next;
-    struct MemoryChunk* prev;
-    int allocated;
-    size_t size;
+	struct MemoryChunk* prev;
+	int allocated;
+	size_t size;
 } __attribute__((packed)) MemoryChunk;
 
 int heap_init(size_t start, size_t size);

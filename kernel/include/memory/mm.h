@@ -26,7 +26,7 @@ typedef struct MemoryRegion
 
 typedef struct
 {
-	PML4T* pd;
+	PML4T* pml4t;
 	MemoryRegion* regions;
 	uint32_t flags;
 } MM;

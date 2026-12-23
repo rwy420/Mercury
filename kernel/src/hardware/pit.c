@@ -1,3 +1,4 @@
+#include "vm.h"
 #include <hardware/pit.h>
 #include <multitasking.h>
 #include <irqlock.h>
@@ -11,10 +12,10 @@ void pit_init(uint32_t hz)
 	pit_hz = hz;
 	g_ms_since_init = 0;
 
-    int divisor = 1193180 / hz;
-    outb(0x43, 0x36);
-    outb(0x40, divisor & 0xFF);
-    outb(0x40, divisor >> 8);
+	int divisor = 1193180 / hz;
+	outb(0x43, 0x36);
+	outb(0x40, divisor & 0xFF);
+	outb(0x40, divisor >> 8);
 
 	pit_schedule = 0;
 }

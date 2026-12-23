@@ -91,6 +91,6 @@ void vesa_clear()
 
 void vesa_map(PML4T* pd)
 {
-	map_area(pd, g_vesa_info.fb, g_vesa_info.fb, ALIGN_UP((g_vesa_info.fb_height * g_vesa_info.fb_width) / PAGE_SIZE, PAGE_SIZE),
-			P_PRESENT | P_RW);
+	map_area(pd, g_vesa_info.fb, g_vesa_info.fb,
+			P_PRESENT | P_RW, ALIGN_UP((g_vesa_info.fb_height * g_vesa_info.fb_width) / PAGE_SIZE, PAGE_SIZE));
 }

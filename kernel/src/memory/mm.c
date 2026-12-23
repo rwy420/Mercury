@@ -1,3 +1,4 @@
+#include "memory/paging.h"
 #include <memory/mm.h>
 #include <string.h>
 #include <memory/layout.h>
@@ -19,26 +20,27 @@ MM* mm_create(uint32_t flags)
 
 	if(flags & MM_KERNEL)
 	{
-		mm->pd = g_kernel_pmlt4;
+		mm->pml4t = g_kernel_pmlt4;
 	}
 	else
 	{
-		/*PageDirectory* directory = (PageDirectory*) virtual_to_physical(kmalloc_aligned(PAGE_SIZE, sizeof(PageDirectory)));
-		if(!directory) 
+		//PageDirectory* directory = (PageDirectory*) virtual_to_physical(kmalloc_aligned(PAGE_SIZE, sizeof(PageDirectory)));
+		PML4T* pml4t = alloc_frame();
+		if(!pml4t) 
 		{
 			kfree(mm);
 			return 0;
 		}
 
-		memset(directory, 0, sizeof(PageDirectory));
+		memset((void*) PHYS_TO_VIRT((uint64_t) pml4t), 0, sizeof(PML4T));
 
-		directory->entries[0] = g_kernel_pd->entries[0];
-		for(int i = PD_INDEX(KERNEL_VADDR); i < 1024; i++)
+		//directory->entries[0] = g_kernel_pd->entries[0];
+		for(int i = 256; i < 512; i++)
 		{
-			directory->entries[i] = g_kernel_pd->entries[i];
+			pml4t->entries[i] = g_kernel_pmlt4->entries[i];
 		}
 
-		mm->pd = directory;*/
+		mm->pml4t = pml4t;
 	}
 
 	return mm;
@@ -48,7 +50,7 @@ void mm_destroy(MM* mm)
 {
 	mm_free(mm);
 
-	if(!(mm->flags & MM_KERNEL)) kfree_aligned(mm->pd);
+	if(!(mm->flags & MM_KERNEL)) free_frame(mm->pml4t);
 
 	kfree(mm);
 }
@@ -88,7 +90,7 @@ void* mm_alloc_page(MM* mm, void* virt, int page_flags)
 	void* frame = alloc_frame();
 	if(!frame) return 0;
 
-	map(mm->pd, (uint64_t) frame, (uint64_t) virt, page_flags);
+	map(mm->pml4t, (uint64_t) frame, (uint64_t) virt, page_flags);
 	mm_create_region(mm, virt, PAGE_SIZE, REGION_ALLOCATED_PPAGE);
 
 	return frame;
@@ -99,7 +101,7 @@ void* mm_alloc_pages(MM* mm, void* virt, size_t num_pages, int page_flags)
 	void* frames = alloc_frames(num_pages);
 	if(!frames) return 0;
 
-	map_area(mm->pd, (uint64_t) frames, (uint64_t) virt, page_flags, num_pages);
+	map_area(mm->pml4t, (uint64_t) frames, (uint64_t) virt, page_flags, num_pages);
 	mm_create_region(mm, virt, num_pages * PAGE_SIZE, REGION_ALLOCATED_PPAGE);
 
 	return frames;
@@ -107,19 +109,19 @@ void* mm_alloc_pages(MM* mm, void* virt, size_t num_pages, int page_flags)
 
 void mm_free_page(MM* mm, void* virt)
 {
-	void* phys = (void*) virtual_to_physical(mm->pd, (uint64_t) virt);
+	void* phys = (void*) virtual_to_physical(mm->pml4t, (uint64_t) virt);
 	free_frame(phys);
 
-	unmap(mm->pd, (uint64_t) virt);
+	unmap(mm->pml4t, (uint64_t) virt);
 	mm_remove_region_at(mm, virt);
 }
 
 void mm_free_pages(MM* mm, void* virt, size_t num_pages)
 {
-	void* phys = (void*) virtual_to_physical(mm->pd, (uint64_t) virt);
+	void* phys = (void*) virtual_to_physical(mm->pml4t, (uint64_t) virt);
 	free_frames(phys, num_pages);
 
-	unmap_area(mm->pd, (uint64_t) virt, num_pages);
+	unmap_area(mm->pml4t, (uint64_t) virt, num_pages);
 	mm_remove_region_at(mm, virt);
 }
 
@@ -147,7 +149,7 @@ void mm_free_region(MM* mm, MemoryRegion* region)
 		{
 			if(region->flags & REGION_ALLOCATED_PPAGE)
 			{
-				uint64_t phys = virtual_to_physical(mm->pd, (uint64_t) region->start);
+				uint64_t phys = virtual_to_physical(mm->pml4t, (uint64_t) region->start);
 				size_t num_pages = region->size / PAGE_SIZE;
 				free_frames((void*) phys, num_pages);
 				break;
@@ -171,7 +173,7 @@ void copy_from_mm(MM* target, void* buffer, uint32_t src, size_t size)
 		size_t page_off = ((uint32_t) s) & (PAGE_SIZE - 1);
 		size_t chunk = min(PAGE_SIZE - page_off, size - offset);
 
-		uint64_t phys = virtual_to_physical(target->pd, (uint64_t) s);
+		uint64_t phys = virtual_to_physical(target->pml4t, (uint64_t) s);
 		void* slot = kmap((void*) phys);
 
 		memcpy(buffer + offset, (char*) slot + page_off, chunk);
@@ -193,7 +195,7 @@ void copy_to_mm(MM* target, void* src, void* dest, size_t size)
 		size_t page_off = ((uint32_t) d) & (PAGE_SIZE - 1);
 		size_t chunk = min(PAGE_SIZE - page_off, size - offset);
 
-		uint64_t phys = virtual_to_physical(target->pd, (uint64_t) d);
+		uint64_t phys = virtual_to_physical(target->pml4t, (uint64_t) d);
 		void* slot = kmap((void*) phys);
 
 		memcpy((char*) slot + page_off, s + offset, chunk);

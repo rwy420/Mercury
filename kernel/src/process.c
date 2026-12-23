@@ -107,7 +107,7 @@ static void setup_task_stack(Task* task, const char** argv, const char** envp)
 	// TODO: envp passing
 	if(!argv) return;
 
-	void* stack = kmap((void*) virtual_to_physical(task->mm->pd, USER_STACK_VADDR + task->stack_size - PAGE_SIZE));
+	void* stack = kmap((void*) virtual_to_physical(task->mm->pml4t, USER_STACK_VADDR + task->stack_size - PAGE_SIZE));
 	stack += task->esp & 0xFFF;
 	uint32_t* argc = stack;
 	uint32_t* ptrs = (uint32_t*) (stack + sizeof(uint32_t*));
@@ -144,7 +144,7 @@ pid_t fork()
 	
 	void* kernel_stack = task_alloc_kstack(child);
 
-	CPUState* cpu_state = (CPUState*) virtual_to_physical(parent->mm->pd, ((uint64_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState)); 
+	CPUState* cpu_state = (CPUState*) virtual_to_physical(parent->mm->pml4t, ((uint64_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState)); 
 
 	child->kernel_stack_top = ((uint32_t) kernel_stack) + KSTACK_SIZE;
 	child->kernel_esp = (uint32_t) cpu_state;
@@ -270,7 +270,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	mm_destroy(g_current_task->mm);
 	memcpy(g_current_task, &task, sizeof(Task));
 	g_tss.rsp[0] = task.kernel_stack_top;
-	execve_leave((uint32_t) entry, task.esp, (uint32_t) task.mm->pd, task.kernel_stack_top);
+	execve_leave((uint32_t) entry, task.esp, (uint32_t) task.mm->pml4t, task.kernel_stack_top);
 
 	__asm__ volatile("ud2");
 }

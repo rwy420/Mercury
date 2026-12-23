@@ -21,7 +21,7 @@ static PDT 	pmap_pdt1g __attribute__((aligned(PAGE_SIZE)));
 
 PDPT* p_pmap_pdpt = (PDPT*) KVIRT_TO_PHYS((uint64_t) &pmap_pdpt);
 PDT* p_pmap_pdt0g = (PDT*) KVIRT_TO_PHYS((uint64_t) &pmap_pdt0g);
-PDT* p_pmap_pdt1g = (PDT*) KVIRT_TO_PHYS((uint64_t) &pmap_pdt0g);
+PDT* p_pmap_pdt1g = (PDT*) KVIRT_TO_PHYS((uint64_t) &pmap_pdt1g);
 
 static void flush_tlb_entry(uint64_t virt)
 {
@@ -48,9 +48,21 @@ static uint64_t* virt_to_pte(PML4T* pml4t, uint64_t virt)
 	return &pt->entries[pt_idx];
 }
 
+static uint64_t* next_table(uint64_t* table, int idx)
+{
+	if(!(table[idx] & P_PRESENT))
+	{
+		uint64_t frame = (uint64_t) alloc_frame();
+		table[idx] = (frame & PADDR_MASK) | P_PRESENT | P_RW;
+		if(!(table[idx] & PADDR_MASK)) return 0;
+	}
+
+	return (uint64_t*) ((uint64_t) table[idx] & PADDR_MASK);
+}
+
 uint64_t virtual_to_physical(PML4T* pml4t, uint64_t virt)
 {
-	return *virt_to_pte(pml4t, virt);
+	return 0;//*virt_to_pte(pml4t, virt) & ;
 }
 
 int map(PML4T* pml4t, uint64_t virt, uint64_t phys, uint32_t flags)
@@ -58,49 +70,20 @@ int map(PML4T* pml4t, uint64_t virt, uint64_t phys, uint32_t flags)
 	uint16_t pml4t_idx = PML4T_INDEX(virt);
 	uint16_t pdpt_idx = PDPT_INDEX(virt);
 	uint16_t pdt_idx = PDT_INDEX(virt);
-	uint16_t pt_idx = PT_INDEX(virt);
+	uint16_t pt_index = PT_INDEX(virt);
 
-	uint64_t* entry = &pml4t->entries[pml4t_idx];
-	if(!entry)
-	{
-		*entry = (uint64_t) alloc_frame() & PADDR_MASK;
-		dbgprintf("Allocated PDPT (0x%x) for 0x%x\n", *entry, virt);
-		if(!*entry) return -ENOMEM;
-		*entry &= P_PRESENT | P_RW;
-	}
-	PDPT* pdpt = (PDPT*) (*entry & PADDR_MASK);
+	uint64_t* pdpt = next_table((uint64_t*) PHYS_TO_VIRT((uint64_t) pml4t), pml4t_idx);
+	uint64_t* pdt = next_table((uint64_t*) PHYS_TO_VIRT((uint64_t) pdpt), pdpt_idx);
+	uint64_t* pt = next_table((uint64_t*) PHYS_TO_VIRT((uint64_t) pdt), pdt_idx);
+	uint64_t* page = &((uint64_t*) PHYS_TO_VIRT((uint64_t) pt))[pt_index];
 
-	entry = &pdpt->entries[pdpt_idx];
-	if(!entry)
-	{
-		*entry = (uint64_t) alloc_frame() & PADDR_MASK;
-		dbgprintf("Allocated PDT (0x%x) for 0x%x\n", *entry, virt);
-		if(!entry) return -ENOMEM;
-		*entry &= P_PRESENT | P_RW;
-	}
-	PDT* pdt = (PDT*) (*entry & PADDR_MASK);
-	
-	entry = &pdt->entries[pdt_idx];
-	if(!entry)
-	{
-		*entry = (uint64_t) alloc_frame() & PADDR_MASK;
-		dbgprintf("Allocated PT (0x%x) for 0x%x\n", *entry, virt);
-		if(!entry) return -ENOMEM;
-		*entry &= P_PRESENT | P_RW;
-	}
-	PT* pt = (PT*) (*entry & PADDR_MASK);
-
-	entry = &pt->entries[pt_idx];
-
-	*entry = virt & PADDR_MASK;
-	*entry &= flags;
-
+	*page = (phys & PADDR_MASK) | flags;
 	return 0;
 }
 
+
 int unmap(PML4T* pml4t, uint64_t virt)
 {
-
 }
 
 int map_area(PML4T* pml4t, uint64_t virt, uint64_t phys, uint32_t flags, size_t num_pages)
@@ -119,6 +102,8 @@ int unmap_area(PML4T* pml4t, uint64_t virt, size_t num_pages)
 
 PML4T* paging_init()
 {
+	g_kernel_pmlt4 = &bootstrap_pml4t;
+
 	// Hardcoded physmap of the first two GB
 	for(int i = 0; i < 512; i++)
 		pmap_pdt0g.entries[i] = (i * 0x200000) | P_PRESENT | P_RW | P_HUGE_PAGE;
@@ -130,7 +115,7 @@ PML4T* paging_init()
 	p_pmap_pdpt->entries[PDPT_INDEX(PHYS_BASE + 0x40000000)] = ((uint64_t) p_pmap_pdt1g) | P_PRESENT | P_RW;
 
 	bootstrap_pml4t.entries[PML4T_INDEX(PHYS_BASE)] = ((uint64_t) p_pmap_pdpt) | P_PRESENT | P_RW;
-	//bootstrap_pml4t.entries[0] = 0;
+//	bootstrap_pml4t.entries[0] = 0;
 
 	return g_kernel_pmlt4;
 }

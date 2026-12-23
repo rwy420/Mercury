@@ -33,11 +33,11 @@ typedef struct Task
 {
 	pid_t pid;
 	MM* mm;
-	uint32_t esp;
-	uint32_t stack_top;
-	uint32_t stack_size;
-	uint32_t kernel_esp;
-	uint32_t kernel_stack_top;
+	uint64_t esp;
+	uint64_t stack_top;
+	uint64_t stack_size;
+	uint64_t kernel_esp;
+	uint64_t kernel_stack_top;
 	uint32_t flags;
 	TASK_STATE state;
 	WAIT_REASON wait_reason;
@@ -58,7 +58,7 @@ void free_task_stack(Task* task);
 void* task_alloc_stack(Task* task, size_t size);
 void* task_alloc_kstack(Task* task);
 void kill_task(Task* task);
-uint32_t schedule(uint32_t esp, char yield);
+uint64_t schedule(uint64_t esp, char yield);
 
 void wq_add(Task* task, WaitQueue* queue);
 void wq_wakeup(WaitQueue* queue);

@@ -1,5 +1,6 @@
 #include <memory/heap.h>
 #include <memory/frames.h>
+#include <memory/layout.h>
 #include <string.h>
 #include <irqlock.h>
 #include <panic.h>
