@@ -1,7 +1,7 @@
 
 # Mercury
 
-Mercury is a WIP x86-32 kernel.
+Mercury is a WIP x64 kernel.
 
 ## Showcase
 Here, you can see the program at `/bin/ls` being executed by the shell (`/bin/sh`, `execve`'d by the kernel) to list the `/dev` directory. Programs are executed in usermode and they can use syscall wrappers like `execve`, `waitpid` or `read` from Mercury's `libc.so`. 
