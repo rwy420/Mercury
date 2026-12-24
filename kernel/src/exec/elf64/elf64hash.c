@@ -1,7 +1,7 @@
-#include <exec/elf32/elf32hash.h>
+#include <exec/elf64/elf64hash.h>
 #include <string.h>
 
-uint32_t elf32_sysv_hash(const char* name)
+uint32_t elf64_sysv_hash(const char* name)
 {
 	uint32_t h = 0;
 	uint32_t g;
@@ -19,10 +19,10 @@ uint32_t elf32_sysv_hash(const char* name)
 	return h;
 }
 
-Elf32_Sym* elf32_hash_lookup(const char* name, Elf32_Load_Info* load_info)
+Elf64_Sym* elf64_hash_lookup(const char* name, Elf64_Load_Info* load_info)
 {
-	uint32_t hash = elf32_sysv_hash(name);
-	Elf32_Sysv_Hash* dthash = (Elf32_Sysv_Hash*) (load_info->image + load_info->hash_off);
+	uint32_t hash = elf64_sysv_hash(name);
+	Elf64_Sysv_Hash* dthash = (Elf64_Sysv_Hash*) (load_info->image + load_info->hash_off);
 	uint32_t* buckets = dthash->table;
 	uint32_t* chains = &dthash->table[dthash->nbucket];
 
@@ -31,7 +31,7 @@ Elf32_Sym* elf32_hash_lookup(const char* name, Elf32_Load_Info* load_info)
 
 	while(index != 0)
 	{
-		Elf32_Sym* dynsym = &((Elf32_Sym*) (load_info->image + load_info->dynsym_off))[index];
+		Elf64_Sym* dynsym = &((Elf64_Sym*) (load_info->image + load_info->dynsym_off))[index];
 		const char* symlit = (char*) (load_info->image + load_info->dynstr_off + dynsym->st_name);
 	
 		if(!strcmp(name, symlit))

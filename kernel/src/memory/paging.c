@@ -6,7 +6,6 @@
 #include <memory/kmap.h>
 #include <vesa.h>
 #include <vm.h>
-#include <errno.h>
 
 extern PML4T 	bootstrap_pml4t;
 extern PDPT 	bootstrap_pdpt0;
@@ -53,7 +52,7 @@ static uint64_t* next_table(uint64_t* table, int idx)
 	if(!(table[idx] & P_PRESENT))
 	{
 		uint64_t frame = (uint64_t) alloc_frame();
-		table[idx] = (frame & PADDR_MASK) | P_PRESENT | P_RW;
+		table[idx] = (frame & PADDR_MASK) | P_PRESENT | P_RW | P_USER;
 		if(!(table[idx] & PADDR_MASK)) return 0;
 	}
 
@@ -65,14 +64,14 @@ uint64_t virtual_to_physical(PML4T* pml4t, uint64_t virt)
 	return 0;//*virt_to_pte(pml4t, virt) & ;
 }
 
-int map(PML4T* pml4t, uint64_t virt, uint64_t phys, uint32_t flags)
+int map(PML4T* pml4t, uint64_t phys, uint64_t virt, uint32_t flags)
 {
 	uint16_t pml4t_idx = PML4T_INDEX(virt);
 	uint16_t pdpt_idx = PDPT_INDEX(virt);
 	uint16_t pdt_idx = PDT_INDEX(virt);
 	uint16_t pt_index = PT_INDEX(virt);
 
-	uint64_t* pdpt = next_table((uint64_t*) PHYS_TO_VIRT((uint64_t) pml4t), pml4t_idx);
+	uint64_t* pdpt = next_table((uint64_t*) pml4t, pml4t_idx);
 	uint64_t* pdt = next_table((uint64_t*) PHYS_TO_VIRT((uint64_t) pdpt), pdpt_idx);
 	uint64_t* pt = next_table((uint64_t*) PHYS_TO_VIRT((uint64_t) pdt), pdt_idx);
 	uint64_t* page = &((uint64_t*) PHYS_TO_VIRT((uint64_t) pt))[pt_index];
@@ -86,10 +85,10 @@ int unmap(PML4T* pml4t, uint64_t virt)
 {
 }
 
-int map_area(PML4T* pml4t, uint64_t virt, uint64_t phys, uint32_t flags, size_t num_pages)
+int map_area(PML4T* pml4t, uint64_t phys, uint64_t virt, uint32_t flags, size_t num_pages)
 {
 	for(uint64_t offset = 0; offset < num_pages * PAGE_SIZE; offset += PAGE_SIZE)
-		map(pml4t, virt + offset, phys + offset, flags);
+		map(pml4t, phys + offset, virt + offset, flags);
 
 
 	return 0;
@@ -102,7 +101,7 @@ int unmap_area(PML4T* pml4t, uint64_t virt, size_t num_pages)
 
 PML4T* paging_init()
 {
-	g_kernel_pmlt4 = &bootstrap_pml4t;
+	g_kernel_pmlt4 = (PML4T*) PHYS_TO_VIRT((uint64_t) &bootstrap_pml4t);
 
 	// Hardcoded physmap of the first two GB
 	for(int i = 0; i < 512; i++)

@@ -23,8 +23,6 @@ int heap_init(size_t start, size_t size)
 		first->size = size - sizeof(MemoryChunk);
     	}
 
-	map_area(g_kernel_pmlt4, start, start, P_PRESENT | P_RW, size / PAGE_SIZE);
-
 	return 0;
 }
         

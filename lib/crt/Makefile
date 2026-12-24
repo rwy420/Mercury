@@ -1,2 +1,2 @@
 crt.o:
-	nasm -felf32 -o $@ crt0.asm
+	nasm -felf64 -o $@ crt0.asm

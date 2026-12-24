@@ -1,4 +1,4 @@
-GCCPARAMS = -m32 -fPIC -shared -Wl,-soname,libc.so -Wl,--hash-style=sysv -nostdlib
+GCCPARAMS = -m64 -fPIC -shared -Wl,-soname,libc.so -Wl,--hash-style=sysv -nostdlib
 C_SOURCES := $(wildcard $(addsuffix /*.c, ./))
 
 libc.so:

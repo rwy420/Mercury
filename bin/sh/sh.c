@@ -6,6 +6,9 @@
 
 int main()
 {
+	__asm__("xchg %bx, %bx");
+	for(;;);
+
 	char command[MAX_COMMAND_LEN];
 	char* argv[MAX_ARGS + 1];
 

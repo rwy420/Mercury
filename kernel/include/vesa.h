@@ -23,7 +23,7 @@
 
 typedef struct
 {
-	uint32_t fb;
+	uint64_t fb;
 	uint32_t fb_width, fb_height;
 } __attribute__((packed)) VesaInfo;
 

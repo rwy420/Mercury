@@ -11,7 +11,6 @@
 #include <memory/heap.h>
 #include <memory/gdt.h>
 #include <memory/layout.h>
-#include <exec/elf32/elf32loader.h>
 #include <printf.h>
 #include <vm.h>
 #include <irqlock.h>
@@ -239,7 +238,7 @@ ctx_switch:
 			}
 
 			g_tss.rsp[0] = g_current_task->kernel_stack_top;
-			__asm__ volatile("mov %%RAX, %%CR3" : : "a" ((uint64_t) g_current_task->mm->pml4t));
+			__asm__ volatile("mov %%RAX, %%CR3" : : "a" (VIRT_TO_PHYS((uint64_t) g_current_task->mm->pml4t)));
 			return g_current_task->kernel_esp;
 		}
 

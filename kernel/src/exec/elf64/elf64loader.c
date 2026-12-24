@@ -1,6 +1,8 @@
-#include <exec/elf32/elf32loader.h>
-#include <exec/elf32/elf32.h>
-#include <exec/elf32/elf32dyn.h>
+#include "memory/paging.h"
+#include "vm.h"
+#include <exec/elf64/elf64loader.h>
+#include <exec/elf64/elf64.h>
+#include <exec/elf64/elf64dyn.h>
 #include <memory/heap.h>
 #include <memory/layout.h>
 #include <memory/frames.h>
@@ -10,22 +12,12 @@
 
 extern PML4T* g_kernel_pmlt4;
 
-static char* elf32_get_section_name(uint8_t* elf, Elf32_Shdr* shdr, int index)
-{
-	Elf32_Ehdr* ehdr = (Elf32_Ehdr*) elf;
-	Elf32_Shdr* shstrtab_shdr = &shdr[ehdr->e_shstrndx];
-
-	const char* shstrtab = (const char*)(elf + shstrtab_shdr->sh_offset);
-
-	return &shstrtab[shdr[index].sh_name];
-}
-
-void* elf32_get_entry(Elf32_Ehdr* hdr, Elf32_Load_Info* load_info)
+void* elf64_get_entry(Elf64_Ehdr* hdr, Elf64_Load_Info* load_info)
 {
 	return (void*) hdr->e_entry + load_info->offset;
 }
 
-ssize_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info* load_info)
+ssize_t elf64_load_segments(Elf64_Ehdr* hdr, Elf64_Phdr* phdr, Elf64_Load_Info* load_info)
 {
 	// Determine total size for allocation
 	uint64_t min_vaddr = 0xFFFFFFFFFFFFFFFF, max_vaddr = 0;
@@ -43,10 +35,10 @@ ssize_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info* 
 	min_vaddr = ALIGN_DOWN(min_vaddr, FRAME_SIZE);
 	max_vaddr = ALIGN_UP(max_vaddr, FRAME_SIZE);
 
-	uint32_t total_size = max_vaddr - min_vaddr;
+	uint64_t total_size = max_vaddr - min_vaddr;
 
 	uint32_t num_frames = ALIGN_UP(total_size, PAGE_SIZE) / PAGE_SIZE;
-	
+
 	void* pages = mm_alloc_pages(load_info->mm, (void*) min_vaddr, num_frames, P_PRESENT | P_RW | P_USER);
 	if(!pages) return -ENOMEM;
 
@@ -58,15 +50,28 @@ ssize_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info* 
 		}
 
 		void* psegment = (void*) load_info->image + phdr[i].p_offset;
-		void* vaddr = (void*)(load_info->offset + phdr[i].p_vaddr);
+
+		/*kprintf("OFF: %x\n\n", phdr[i].p_offset);
+		char* test = (char*) psegment;
+		for(int i = 0; i < 0x20; i++)
+		{
+			kprintf("%x ", (char) test[i]);
+		}
+		kprintf("\n");*/
+
+		void* vsegment = (void*) PHYS_TO_VIRT((uint64_t) pages) + phdr[i].p_offset;
+
+		//dbgprintf("VSEG: %x OFFSET: %x SIZE: %x\n", (uint64_t) vsegment, phdr[i].p_offset, phdr[i].p_filesz);
 
 		switch(phdr[i].p_type)
 		{
 			case PT_LOAD:				
-				copy_to_mm(load_info->mm, psegment, vaddr, phdr[i].p_filesz);
+				memcpy(vsegment, psegment, phdr[i].p_filesz);
+				//dbgprintf("COPIED TO %x\n", (uint64_t) vsegment);
+				//if(phdr[i].p_offset == 0x1000) for(;;);
 				break;
 			case PT_DYNAMIC:
-				int err = elf32_handle_ptdynamic(&phdr[i], load_info);
+				int err = elf64_handle_ptdynamic(&phdr[i], load_info);
 				if(err) return err;
 				break;
 			default:
@@ -77,11 +82,11 @@ ssize_t elf32_load_segments(Elf32_Ehdr* hdr, Elf32_Phdr* phdr, Elf32_Load_Info* 
 	return total_size;
 }
 
-Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, MM* mm, Elf32_Load_Info* parent)
+Elf64_Load_Info* elf64_load(void* elf_start, uint32_t size, MM* mm, Elf64_Load_Info* parent)
 {
-	Elf32_Load_Info* load_info = kmalloc(sizeof(Elf32_Load_Info));
+	Elf64_Load_Info* load_info = kmalloc(sizeof(Elf64_Load_Info));
 	if(!load_info) return 0;
-	memset(load_info, 0, sizeof(Elf32_Load_Info));
+	memset(load_info, 0, sizeof(Elf64_Load_Info));
 
 	if(parent)
 	{
@@ -90,9 +95,9 @@ Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, MM* mm, Elf32_Load_I
 	}
 	else load_info->next_obj = EXEC_OBJ_VADDR; 
 
-	Elf32_Ehdr* hdr = (Elf32_Ehdr*) elf_start;
-    	Elf32_Phdr* phdr = (Elf32_Phdr*)(elf_start + hdr->e_phoff);
-	Elf32_Shdr* shdr = (Elf32_Shdr*)(elf_start + hdr->e_shoff);
+	Elf64_Ehdr* hdr = (Elf64_Ehdr*) elf_start;
+    	Elf64_Phdr* phdr = (Elf64_Phdr*)(elf_start + hdr->e_phoff);
+	Elf64_Shdr* shdr = (Elf64_Shdr*)(elf_start + hdr->e_shoff);
 
 	if (!is_elf_image(hdr))
 	{
@@ -122,7 +127,7 @@ Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, MM* mm, Elf32_Load_I
 			break;
 	}
 
-	uint32_t segments_size = elf32_load_segments(hdr, phdr, load_info);
+	uint64_t segments_size = elf64_load_segments(hdr, phdr, load_info);
 	if(!segments_size) return 0;
 
 	if(parent) parent->next_obj += segments_size;
@@ -132,14 +137,14 @@ Elf32_Load_Info* elf32_load(void* elf_start, uint32_t size, MM* mm, Elf32_Load_I
 	{
 		for(int i = 0; i < load_info->needed_count; i++)
 		{
-			Elf32_Load_Info* lib = load_info->needed[i];
-			elf32_relocate(lib->relocations, lib);
+			Elf64_Load_Info* lib = load_info->needed[i];
+			elf64_relocate(lib->relocations, lib);
 		}
 	
-		elf32_relocate(load_info->relocations, load_info);
+		elf64_relocate(load_info->relocations, load_info);
 	}
 
-	load_info->entry = elf32_get_entry(hdr, load_info);
+	load_info->entry = elf64_get_entry(hdr, load_info);
 
 	return load_info;
 }

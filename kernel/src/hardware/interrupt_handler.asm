@@ -40,11 +40,11 @@ common_interrupt_handler:
 	push r14
 	push r15
 
-	mov ax, 0x10
-	mov ds, ax
-	mov es, ax
-	mov fs, ax
-	mov gs, ax
+	;mov ax, 0x10
+	;mov ds, ax
+	;mov es, ax
+	;mov fs, ax
+	;mov gs, ax
 
 	mov rdi, [interrupt_number]
 	mov rsi, rsp

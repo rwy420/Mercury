@@ -140,16 +140,18 @@ void terminate_or_panic(const char* reason, CPUState* cpu)
 
 	dbgprintf("Exception at 0x%x\n", cpu->rip);
 
-	if(!task) vesa_clear();
-	if(cpu->cs == KERNEL_CODE_SEGMENT) stack_trace(cpu);
+	//if(!task) vesa_clear();
+	//if(cpu->cs == KERNEL_CODE_SEGMENT) stack_trace(cpu);
 
-	if(task)
+	/*if(task)
 	{
 		kill_task(g_current_task);
 		kprintf("%s (Task terminated)\n", reason);
 		__asm__("int $0x81");
-	}
+	}*/
 
-	panic(reason, cpu);
+	for(;;) __asm__("cli; hlt");
+
+	//panic(reason, cpu);
 }
 

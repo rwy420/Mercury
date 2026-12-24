@@ -70,7 +70,7 @@ void install_idt()
 	pic_remap(0x20, 0x28);
 
 	idt.limit = (uint16_t) sizeof(IDTDescriptor) * 256 - 1;
-	idt.base = KVIRT_TO_PHYS( (uint64_t) &idt_descriptors);
+	idt.base = ( (uint64_t) &idt_descriptors);
 	__asm__ volatile("lidt %0; sti;" : : "m" (idt));	
 }
 
@@ -90,18 +90,6 @@ uint64_t interrupt_handler(uint64_t interrupt, uint64_t esp)
 	if(hardware_interrupt_offset <= interrupt && interrupt < hardware_interrupt_offset + 16)
 	{
 		pic_confirm(interrupt);
-	}
-
-	if(!(g_current_task->flags & TASK_KERNEL))
-	{
-		__asm__ volatile(
-			"mov $0x20, %%ax\n"
-			"mov %%ax, %%ds\n"
-			"mov %%ax, %%es\n"
-			"mov %%ax, %%fs\n"
-			"mov %%ax, %%gs\n"
-			::: "ax"
-		);
 	}
 
 	return esp;

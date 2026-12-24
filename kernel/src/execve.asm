@@ -1,20 +1,19 @@
 global execve_leave
 
+; void execve_leave(uint64_t entry, uint64_t esp, uint64_t cr3, uint64_t kstack_top); 
 execve_leave:
-	cli
-	mov ebx, [esp + 4]	; uint32_t entry
-	mov ecx, [esp + 8]	; uint32_t esp
-	mov eax, [esp + 12] ; uint32_t cr3
-	mov esp, [esp + 16] ; uint32_t kstack_top
-	;mov cr3, eax
-	mov ax, 0x23
-	mov ds, ax
-	mov es, ax
-	mov fs, ax
-	mov gs, ax
-	push 0x23
-	;push ecx
+	xchg bx, bx
+
+	mov rsp, rcx
+	mov cr3, rdx
+	;mov ax, 0x18
+	;mov ds, ax
+	;mov es, ax
+	;mov fs, ax
+	;mov gs, ax
+	push 0x1b
+	push rsi
 	push 0x202
-	push 0x1B
-	;push ebx
-	iret
+	push 0x23
+	push rdi
+	iretq

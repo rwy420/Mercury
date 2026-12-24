@@ -1,3 +1,4 @@
+#include "vm.h"
 #include <kernel.h>
 #include <printf.h>
 #include <multiboot.h>
@@ -10,7 +11,6 @@
 #include <panic.h>
 #include <thread.h>
 #include <tss.h>
-#include <exec/elf32/elf32loader.h>
 #include <memory/gdt.h>
 #include <driver/driver.h>
 #include <driver/vga/vga.h>
@@ -40,9 +40,11 @@ extern uint32_t g_ms_since_init;
 
 extern Task* g_current_task;
 
-uint32_t kernel_start_address;
-uint32_t kernel_end_address;
-uint32_t mem_manager_end;
+extern uint64_t gdt[7];
+struct __attribute__((packed)) gdtr { uint16_t limit; uint64_t base; };
+
+uint64_t kernel_start_address;
+uint64_t kernel_end_address;
 
 VesaInfo g_vesa_info;
 multiboot_module_t* multiboot_modules;
@@ -53,12 +55,29 @@ static void kthread_init();
 
 void kernel_init(uint32_t multiboot, uint32_t magic)
 {
-	kernel_start_address = (uint32_t) &ld_kernel_start;
-	kernel_end_address = ALIGN_UP((uint32_t) &ld_kernel_end, PAGE_SIZE);
+	kernel_start_address = (uint64_t) &ld_kernel_start;
+	kernel_end_address = ALIGN_UP((uint64_t) &ld_kernel_end, PAGE_SIZE);
 
 	paging_init();
 
 	register_interrupt_handler(0x20, (isr_t) pit_handle_interrupt);
+
+    struct gdtr g = { sizeof(gdt) - 1, (uint64_t) PHYS_TO_VIRT((uint64_t) &gdt)};   /* virtual, KERNEL_VMA+ */
+    asm volatile("lgdt %0" :: "m"(g));
+
+    asm volatile(
+        "push $0x08\n"
+        "lea 1f(%%rip), %%rax\n"
+        "push %%rax\n"
+        "lretq\n"
+        "1:\n"
+        "mov $0x10, %%ax\n"
+        "mov %%ax, %%ds\n"
+        "mov %%ax, %%es\n"
+        "mov %%ax, %%ss\n"
+        ::: "rax", "memory");
+
+
 	pit_init(250);
 	install_tss();
 	install_idt();
@@ -93,8 +112,7 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	mb_get_vesa(&g_vesa_info);
    
 	size_t heap_size = 0x1000000;
-	uint64_t heap_start = kernel_end_address + KERNEL_VADDR;
-	heap_init(heap_start, heap_size);
+	heap_init(kernel_end_address, heap_size);
 
 	vesa_init();
 	vesa_map(g_kernel_pmlt4);
@@ -158,8 +176,6 @@ void kthread_init()
 
 	vesa_clear();
 	kprintf(STARTTEXT, VNAME, __DATE__, __TIME__);
-
-	for(;;);
 
 	int err = execve("/bin/sh", 0, 0);
 	kprintf("Could not execute /bin/sh");

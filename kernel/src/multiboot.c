@@ -3,16 +3,16 @@
 #include <vm.h>
 #include <panic.h>
 #include <string.h>
-#include <exec/elf32/elf32.h>
-#include <exec/elf32/elf32loader.h>
+#include <exec/elf64/elf64.h>
+//#include <exec/elf32/elf32loader.h>
 
 extern uint32_t kernel_start_address;
 extern uint32_t kernel_end_address;
 
 multiboot_info_t* mb;
 
-static Elf32_Shdr* kernel_symtab;
-static Elf32_Shdr* kernel_strtab;
+//static Elf32_Shdr* kernel_symtab;
+//static Elf32_Shdr* kernel_strtab;
 
 void mb_confirm(uint32_t multiboot, uint32_t magic)
 {
@@ -50,9 +50,9 @@ multiboot_module_t* mb_get_module(uint8_t idx)
 
 void mb_get_kernel_syms()
 {
-	if(!(mb->flags & (1 << 5))) dbgprintf("SYMS NOT SUPPORTED");
+	/*if(!(mb->flags & (1 << 5))) dbgprintf("SYMS NOT SUPPORTED");
 
-    Elf32_Shdr* shdrs = (Elf32_Shdr*)(mb->syms.elf.addr);
+	Elf32_Shdr* shdrs = (Elf32_Shdr*)(mb->syms.elf.addr);
 
 	Elf32_Shdr* shstrtab_shdr = &shdrs[mb->syms.elf.shndx];
 	uint32_t shnum = mb->syms.elf.num;
@@ -73,12 +73,12 @@ void mb_get_kernel_syms()
 		{
 			kernel_strtab = shdr;
 		}
-	}
+	}*/
 }
 
 char* mb_get_next_kernel_sym(uint32_t addr)
 {
-	if(!kernel_symtab || !kernel_strtab) return 0;
+	/*if(!kernel_symtab || !kernel_strtab) return 0;
 
 	Elf32_Sym* syms = (Elf32_Sym*) kernel_symtab->sh_addr;
 	Elf32_Sym* closest = &syms[0];
@@ -88,5 +88,7 @@ char* mb_get_next_kernel_sym(uint32_t addr)
 		if(addr - syms[i].st_value < addr - closest->st_value) closest = &syms[i];
 	}
 
-	return (char*) (kernel_strtab->sh_addr + closest->st_name);
+	return (char*) (kernel_strtab->sh_addr + closest->st_name);*/
+
+	return "!";
 }

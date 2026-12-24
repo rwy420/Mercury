@@ -4,17 +4,17 @@ global _start
 extern main
 
 _start:
-	xor ebp, ebp
-	mov eax, [esp] ; int argc
-	lea ebx, [esp + 4] ; char** argv
+	xor rbp, rbp
+	mov rax, [rsp] ; int argc
+	lea rbx, [rsp + 4] ; char** argv
 
-	push ebx
-	push eax
+	push rbx
+	push rax
 	call main
 
 	; Exit syscall
-	mov ebx, eax ; use return value from main as error code
-	mov eax, 1 ; syscall 1 = exit
+	mov rbx, rax ; use return value from main as error code
+	mov rax, 1 ; syscall 1 = exit
 	int 0x80
 
 	; Shouldn't get here

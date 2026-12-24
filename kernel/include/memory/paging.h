@@ -10,6 +10,7 @@
 #define PAGE_SIZE 4096
 
 #define PHYS_TO_VIRT(addr) 	(addr + PHYS_BASE)	
+#define VIRT_TO_PHYS(addr) 	(addr - PHYS_BASE)	
 
 #define PML4T_INDEX(addr) 	(((addr) >> 39) & 0x1FF)
 #define PDPT_INDEX(addr) 	(((addr) >> 30) & 0x1FF)
@@ -52,9 +53,9 @@ typedef struct
 
 uint64_t virtual_to_physical(PML4T* pml4t, uint64_t virt);
 
-int map(PML4T* pml4t, uint64_t virt, uint64_t phys, uint32_t flags);
+int map(PML4T* pml4t, uint64_t phys, uint64_t virt, uint32_t flags);
 int unmap(PML4T* pml4t, uint64_t virt);
-int map_area(PML4T* pml4t, uint64_t virt, uint64_t phys, uint32_t flags, size_t num_pages);
+int map_area(PML4T* pml4t, uint64_t phys, uint64_t virt, uint32_t flags, size_t num_pages);
 int unmap_area(PML4T* pml4t, uint64_t virt, size_t num_pages);
 
 PML4T* paging_init();

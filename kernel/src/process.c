@@ -9,7 +9,7 @@
 #include <string.h>
 #include <memory/layout.h>
 #include <printf.h>
-#include <exec/elf32/elf32loader.h>
+#include <exec/elf64/elf64loader.h>
 #include <fs/vfs/vfs.h>
 #include <vm.h>
 #include <errno.h>
@@ -223,7 +223,6 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	if(file < 0) return -file;
 
 	task.mm = mm_create(0);
-
 	if(!task.mm) return -ENOMEM;
 
 	ssize_t file_size = get_size(file);
@@ -233,12 +232,14 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	ssize_t nread = read(file, file_buffer, file_size);
 	if(nread < file_size) return -EIO;
 
-	Elf32_Load_Info* load_info = elf32_load(file_buffer, file_size, task.mm, 0);
+	Elf64_Load_Info* load_info = elf64_load(file_buffer, file_size, task.mm, 0);
 	if(!load_info) return -ENOEXEC; //TODO: error handling, memory free'ing
 
 	close(file);
 
 	void (*entry)() = load_info->entry;
+
+	dbgprintf("OK: %x\n", (uint64_t) entry);
 
 	if(!g_current_task->stack_size) task.stack_size = 0x4000;
 
@@ -250,27 +251,26 @@ int execve(const char* path, const char* argv[], const char* envp[])
 
 	void* kernel_stack = task_alloc_kstack(&task);
 
-	CPUState* cpu_state = (CPUState*) (((uint32_t )kernel_stack) + KSTACK_SIZE - sizeof(CPUState));
-	task.kernel_stack_top = (uint32_t) kernel_stack + KSTACK_SIZE;
-	task.kernel_esp = (uint32_t) cpu_state;
+	CPUState* cpu_state = (CPUState*) (((uint64_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState));
+	task.kernel_stack_top = (uint64_t) kernel_stack + KSTACK_SIZE;
+	task.kernel_esp = (uint64_t) cpu_state;
 
-	uint32_t esp = ((uint32_t) USER_STACK_VADDR) + task.stack_size - 0x200; // Make space for argv and argc FIXME potentially
-	copy_to_mm(task.mm, &esp, &cpu_state->rip, sizeof(uint32_t));
-
+	uint64_t esp = ((uint32_t) USER_STACK_VADDR) + task.stack_size - 0x200; // Make space for argv and argc FIXME potentially
+	cpu_state->rsp = esp;
 	task.esp = esp;
 
 	task.flags = 0;
 
-	setup_task_stack(&task, argv, 0);
+//	setup_task_stack(&task, argv, 0);
 
 
-	//if(g_current_task->stack_size) free_task_stack(g_current_task);
+	if(g_current_task->stack_size) free_task_stack(g_current_task);
 	
-	__asm__ volatile("cli");
+	//__asm__ volatile("cli");
 	mm_destroy(g_current_task->mm);
 	memcpy(g_current_task, &task, sizeof(Task));
 	g_tss.rsp[0] = task.kernel_stack_top;
-	execve_leave((uint32_t) entry, task.esp, (uint32_t) task.mm->pml4t, task.kernel_stack_top);
+	execve_leave((uint64_t) entry, task.esp,  VIRT_TO_PHYS((uint64_t) task.mm->pml4t), task.kernel_stack_top);
 
 	__asm__ volatile("ud2");
 }
@@ -287,7 +287,7 @@ pid_t process_create(const char* path, int argc, char** argv)
 
 	MM* mm = mm_create(0);
 
-	void (*entry)() = elf32_load(buffer, file_size, mm, 0)->entry;
+	void (*entry)() = elf64_load(buffer, file_size, mm, 0)->entry;
 	if(!entry) return -ENOEXEC;
 	Task* task = create_task(entry, 0, 0x1000, mm);
 

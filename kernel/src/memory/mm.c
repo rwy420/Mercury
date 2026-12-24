@@ -25,14 +25,14 @@ MM* mm_create(uint32_t flags)
 	else
 	{
 		//PageDirectory* directory = (PageDirectory*) virtual_to_physical(kmalloc_aligned(PAGE_SIZE, sizeof(PageDirectory)));
-		PML4T* pml4t = alloc_frame();
+		PML4T* pml4t = (PML4T*) PHYS_TO_VIRT(alloc_frame());
 		if(!pml4t) 
 		{
 			kfree(mm);
 			return 0;
 		}
 
-		memset((void*) PHYS_TO_VIRT((uint64_t) pml4t), 0, sizeof(PML4T));
+		memset(pml4t, 0, sizeof(PML4T));
 
 		//directory->entries[0] = g_kernel_pd->entries[0];
 		for(int i = 256; i < 512; i++)

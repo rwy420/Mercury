@@ -13,7 +13,7 @@ int syscall_wait4(CPUState* cpu);
 
 pid_t fork();
 int execve(const char* path, const char* argv[], const char* envp[]);
-void execve_leave(uint32_t entry, uint32_t esp, uint32_t cr3, uint32_t kstack_top); 
+void execve_leave(uint64_t entry, uint64_t esp, uint64_t cr3, uint64_t kstack_top); 
 
 pid_t process_create(const char* path, int argc, char** argv);
 
