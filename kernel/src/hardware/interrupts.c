@@ -1,5 +1,3 @@
-#include "memory/layout.h"
-#include "vm.h"
 #include <hardware/pit.h>
 #include <types.h>
 #include <memory/gdt.h>

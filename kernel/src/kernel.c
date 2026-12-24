@@ -1,4 +1,3 @@
-#include "vm.h"
 #include <kernel.h>
 #include <printf.h>
 #include <multiboot.h>
@@ -40,9 +39,6 @@ extern uint32_t g_ms_since_init;
 
 extern Task* g_current_task;
 
-extern uint64_t gdt[7];
-struct __attribute__((packed)) gdtr { uint16_t limit; uint64_t base; };
-
 uint64_t kernel_start_address;
 uint64_t kernel_end_address;
 
@@ -62,23 +58,8 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 
 	register_interrupt_handler(0x20, (isr_t) pit_handle_interrupt);
 
-    struct gdtr g = { sizeof(gdt) - 1, (uint64_t) PHYS_TO_VIRT((uint64_t) &gdt)};   /* virtual, KERNEL_VMA+ */
-    asm volatile("lgdt %0" :: "m"(g));
-
-    asm volatile(
-        "push $0x08\n"
-        "lea 1f(%%rip), %%rax\n"
-        "push %%rax\n"
-        "lretq\n"
-        "1:\n"
-        "mov $0x10, %%ax\n"
-        "mov %%ax, %%ds\n"
-        "mov %%ax, %%es\n"
-        "mov %%ax, %%ss\n"
-        ::: "rax", "memory");
-
-
 	pit_init(250);
+	gdt_reload();
 	install_tss();
 	install_idt();
 
@@ -115,7 +96,6 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	heap_init(kernel_end_address, heap_size);
 
 	vesa_init();
-	vesa_map(g_kernel_pmlt4);
 	vesa_clear();
 
 	kprintf("<GRUB> VESA resolution set to %ux%u\n", g_vesa_info.fb_width, g_vesa_info.fb_height);

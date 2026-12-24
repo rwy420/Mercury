@@ -7,4 +7,14 @@
 #define USER_DATA_SEGMENT		0x23
 #define TSS_SEGMENT			0x28
 
+#include <types.h>
+
+typedef struct
+{
+	uint16_t limit;
+	uint64_t base;
+} __attribute__((packed)) GDT;
+
+void gdt_reload();
+
 #endif

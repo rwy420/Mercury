@@ -17,10 +17,13 @@ PML4T* 		g_kernel_pmlt4;
 static PDPT 	pmap_pdpt __attribute__((aligned(PAGE_SIZE)));
 static PDT 	pmap_pdt0g __attribute__((aligned(PAGE_SIZE)));
 static PDT 	pmap_pdt1g __attribute__((aligned(PAGE_SIZE)));
+static PDT 	pmap_pdt4g __attribute__((aligned(PAGE_SIZE)));
+
 
 PDPT* p_pmap_pdpt = (PDPT*) KVIRT_TO_PHYS((uint64_t) &pmap_pdpt);
 PDT* p_pmap_pdt0g = (PDT*) KVIRT_TO_PHYS((uint64_t) &pmap_pdt0g);
 PDT* p_pmap_pdt1g = (PDT*) KVIRT_TO_PHYS((uint64_t) &pmap_pdt1g);
+PDT* p_pmap_pdt4g = (PDT*) KVIRT_TO_PHYS((uint64_t) &pmap_pdt4g);
 
 static void flush_tlb_entry(uint64_t virt)
 {
@@ -110,8 +113,14 @@ PML4T* paging_init()
 	for(int i = 0; i < 512; i++)
 		pmap_pdt1g.entries[i] = (0x40000000 + i * 0x200000) | P_PRESENT | P_RW | P_HUGE_PAGE;
 
+	for(int i = 0; i < 512; i++)
+		pmap_pdt4g.entries[i] = (0xC0000000 + i * 0x200000) | P_PRESENT | P_RW | P_HUGE_PAGE;
+
 	p_pmap_pdpt->entries[PDPT_INDEX(PHYS_BASE)] = ((uint64_t) p_pmap_pdt0g) | P_PRESENT | P_RW;
 	p_pmap_pdpt->entries[PDPT_INDEX(PHYS_BASE + 0x40000000)] = ((uint64_t) p_pmap_pdt1g) | P_PRESENT | P_RW;
+	p_pmap_pdpt->entries[PDPT_INDEX(PHYS_BASE + 0xC0000000)] = ((uint64_t) p_pmap_pdt4g) | P_PRESENT | P_RW;
+
+
 
 	bootstrap_pml4t.entries[PML4T_INDEX(PHYS_BASE)] = ((uint64_t) p_pmap_pdpt) | P_PRESENT | P_RW;
 //	bootstrap_pml4t.entries[0] = 0;

@@ -21,5 +21,5 @@ void install_tss()
 		| (((base >> 24) & 0xFF) << 56);
 	gdt[6] = base >> 32;
 
-	__asm__ volatile("ltr %0" :: "r"((uint16_t) TSS_SEGMENT));
+	__asm__ volatile("ltr %0" :: "r" ((uint16_t) TSS_SEGMENT));
 }
