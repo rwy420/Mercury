@@ -18,7 +18,7 @@ typedef struct Elf64_Load_Info
 	uint64_t dynstr_off;
 	uint64_t dynsym_off;
 	uint64_t hash_off;
-	Elf64_Rel* relocations,* jmp_relocations;
+	Elf64_Rela* relocations,* jmp_relocations;
 	uint32_t rel_size, jmprel_size;
 
 

@@ -33,7 +33,7 @@ typedef struct Task
 {
 	pid_t pid;
 	MM* mm;
-	uint64_t esp;
+	uint64_t rsp;
 	uint64_t stack_top;
 	uint64_t stack_size;
 	uint64_t kernel_esp;
@@ -54,7 +54,6 @@ void tasks_init();
 void insert_task(Task* task);
 void task_reap(Task* task);
 Task* create_task(void(*entry)(), uint32_t flags, uint32_t stack_size, MM* mm);
-void free_task_stack(Task* task);
 void* task_alloc_stack(Task* task, size_t size);
 void* task_alloc_kstack(Task* task);
 void kill_task(Task* task);

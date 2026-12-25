@@ -4,7 +4,6 @@
 #include <memory/paging.h>
 #include <memory/frames.h>
 #include <memory/heap.h>
-#include <memory/kmap.h>
 #include <memory/mm.h>
 #include <string.h>
 #include <memory/layout.h>
@@ -17,16 +16,14 @@
 
 extern Task* g_task_list;
 extern volatile Task* g_current_task;
+extern uint64_t kernel_rsp_top;
 extern TSS g_tss;
 
 void syscall_exit(CPUState* cpu)
 {
 	irq_lock();
-	kprintf("\nProcess exited with code %i\n", (uint32_t) 0/*cpu->*/);
+	kprintf("\nProcess exited with code %i\n", cpu->rdi);
 	kill_task(g_current_task);
-
-	Task* parent = g_current_task->parent;
-	if(parent->state == TASK_WAITING && parent->wait_reason == WAIT_CHILD) parent->state = TASK_RUNNING;
 
 	__asm__("int $0x81");
 }
@@ -39,8 +36,8 @@ pid_t syscall_fork(CPUState* cpu)
 
 int syscall_waitpid(CPUState* cpu)
 {
-	pid_t pid = cpu->rbx; //-1 = any child
-	int* stat = (int*) cpu->rcx;
+	pid_t pid = cpu->rdi; //-1 = any child
+	int* stat = (int*) cpu->rsi;
 	int options = cpu->rdx;
 	int has_child = 0;
 
@@ -85,8 +82,8 @@ step:
 
 int syscall_execve(CPUState* cpu)
 {
-	const char* path = (char*) cpu->rbx;
-	const char** argv = (const char**) cpu->rcx;
+	const char* path = (char*) cpu->rdi;
+	const char** argv = (const char**) cpu->rsi;
 	const char** envp = (const char**) cpu->rdx;
 
 	int err = execve(path, argv, 0);
@@ -104,14 +101,16 @@ int syscall_wait4(CPUState* cpu)
 
 static void setup_task_stack(Task* task, const char** argv, const char** envp)
 {
-	// TODO: envp passing
 	if(!argv) return;
 
-	void* stack = kmap((void*) virtual_to_physical(task->mm->pml4t, USER_STACK_VADDR + task->stack_size - PAGE_SIZE));
-	stack += task->esp & 0xFFF;
+	task->rsp -= 0x200;
+	((CPUState*) task->kernel_esp)->rsp -= 0x200;
+
+	void* stack = (void*) PHYS_TO_VIRT(task->stack_top - PAGE_SIZE);
+	stack += task->rsp & 0xFFF;
 	uint32_t* argc = stack;
-	uint32_t* ptrs = (uint32_t*) (stack + sizeof(uint32_t*));
-	char* data = (char*) (task->esp + MAX_ARGS * sizeof(uint32_t*));
+	uint64_t* ptrs = (uint64_t*) (stack + sizeof(uint32_t));
+	char* data = (char*) (task->rsp + MAX_ARGS * sizeof(uint64_t*));
 
 	int i;
 	for(i = 0; i < MAX_ARGS; i++)
@@ -119,16 +118,14 @@ static void setup_task_stack(Task* task, const char** argv, const char** envp)
 		const char* current = argv[i];
 		if(!current) break;
 
-		ptrs[i] = (uint32_t) data;
+		ptrs[i] = (uint64_t) data;
 		int arg_len = strlen(current);
-		memcpy((void*) ALIGN_DOWN(((uint32_t) stack), PAGE_SIZE) + (((uint32_t) data) & 0xFFF), current, arg_len);
+		memcpy((void*) ALIGN_DOWN(((uint64_t) stack), PAGE_SIZE) + (((uint64_t) data) & 0xFFF), current, arg_len);
 
 		data += arg_len;
 	}
 
 	*argc = i;
-
-	kunmap(stack);
 }
 
 //TODO: COW
@@ -144,14 +141,13 @@ pid_t fork()
 	
 	void* kernel_stack = task_alloc_kstack(child);
 
-	CPUState* cpu_state = (CPUState*) virtual_to_physical(parent->mm->pml4t, ((uint64_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState)); 
+	CPUState* cpu_state = (CPUState*) (((uint64_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState));
+	child->kernel_stack_top = (uint64_t) kernel_stack + KSTACK_SIZE;
+	child->kernel_esp = (uint64_t) cpu_state;
 
-	child->kernel_stack_top = ((uint32_t) kernel_stack) + KSTACK_SIZE;
-	child->kernel_esp = (uint32_t) cpu_state;
-
-	cpu_state->cs = 0x1B;
+	cpu_state->cs = USER_CODE_SEGMENT;
 	cpu_state->eflags = 0x202;
-	cpu_state->ss = 0x23;
+	cpu_state->ss = USER_DATA_SEGMENT;
 
 	child->stack_size = parent->stack_size;
 	
@@ -166,31 +162,19 @@ pid_t fork()
 	cpu_state->rdx = parent_cpu->rdx;
 	cpu_state->rdi = parent_cpu->rdi;
 
-	child->esp = cpu_state->rsp;
+	child->rsp = cpu_state->rsp;
 	cpu_state->rax = 0;
 
-	/*for(int pdi = 1; pdi < PD_INDEX(KERNEL_VADDR); pdi++)
+
+	MemoryRegion* current = parent->mm->regions;
+	while(current)
 	{
-		uint32_t entry = parent_mm->pd->entries[pdi];
-
-		if(!(entry & PDE_PRESENT)) continue;
-
-		uint32_t pt_phys = EXTRACT_FRAME(entry);
-
-		const PageTable* pt = (const PageTable*) pt_phys;
-		uint32_t v_base = pdi * 1024 * PAGE_SIZE;
-
-		for(int pti = 0; pti < 1024; pti++)
+		if(current->flags & REGION_ALLOCATED_PPAGE)
 		{
-			entry = pt->entries[pti];
+			void* pages = mm_alloc_pages(child->mm, current->start, current->size / PAGE_SIZE, P_PRESENT | P_RW | P_USER,
+					current->flags);
 
-			if(!(entry & PTE_PRESENT)) continue;
-
-			uint32_t virt = v_base + pti * PAGE_SIZE;
-			uint32_t phys = entry & PTE_FRAME;
-
-			void* page = mm_alloc_page(child->mm, (void*) virt, PTE_PRESENT | PTE_RW | PTE_USER);
-			if(!page) // TODO make sure to free all other allocated memory
+			if(!pages) // TODO make sure to free all other allocated memory
 			{
 				mm_destroy(child->mm);
 				kfree(child);
@@ -198,13 +182,12 @@ pid_t fork()
 			}
 
 			//FIXME ugly special case
-			if(virt == USER_STACK_VADDR + child->stack_size - PAGE_SIZE) child->stack_top = (uint32_t) page;
+			if(current->flags & REGION_STACK) child->stack_top = ((uint64_t) pages) + child->stack_size;
 
-			void* temp = kmap((void*) page);	
-			memcpy(temp, (void*) virt, PAGE_SIZE);
-			kunmap(temp);
+			memcpy((void*) PHYS_TO_VIRT((uint64_t) pages), current->start, current->size);
+			current = current->next;
 		}
-	}*/
+	}
 
 	child->parent = parent;
 	insert_task(child);
@@ -239,14 +222,12 @@ int execve(const char* path, const char* argv[], const char* envp[])
 
 	void (*entry)() = load_info->entry;
 
-	dbgprintf("OK: %x\n", (uint64_t) entry);
-
 	if(!g_current_task->stack_size) task.stack_size = 0x4000;
 
 	void* stack = task_alloc_stack(&task, task.stack_size);
 	if(!stack) return -ENOMEM;
 
-	task.stack_top = (uint32_t) stack + task.stack_size;
+	task.stack_top = (uint64_t) stack + task.stack_size;
 	task.stack_size = task.stack_size;
 
 	void* kernel_stack = task_alloc_kstack(&task);
@@ -255,22 +236,20 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	task.kernel_stack_top = (uint64_t) kernel_stack + KSTACK_SIZE;
 	task.kernel_esp = (uint64_t) cpu_state;
 
-	uint64_t esp = ((uint32_t) USER_STACK_VADDR) + task.stack_size - 0x200; // Make space for argv and argc FIXME potentially
-	cpu_state->rsp = esp;
-	task.esp = esp;
+	uint64_t rsp = ((uint64_t) USER_STACK_VADDR) + task.stack_size - 8;
+	cpu_state->rsp = rsp;
+	task.rsp = rsp;
 
 	task.flags = 0;
 
-//	setup_task_stack(&task, argv, 0);
+	setup_task_stack(&task, argv, 0);
 
-
-	if(g_current_task->stack_size) free_task_stack(g_current_task);
-	
-	//__asm__ volatile("cli");
-	mm_destroy(g_current_task->mm);
+	__asm__ volatile("cli");
+	mm_destroy(g_current_task->mm); // This could potentially take very long and also is unsafe in general, should instead orphan this task and do the termination work later
 	memcpy(g_current_task, &task, sizeof(Task));
 	g_tss.rsp[0] = task.kernel_stack_top;
-	execve_leave((uint64_t) entry, task.esp,  VIRT_TO_PHYS((uint64_t) task.mm->pml4t), task.kernel_stack_top);
+	kernel_rsp_top = task.kernel_stack_top;
+	execve_leave((uint64_t) entry, task.rsp,  VIRT_TO_PHYS((uint64_t) task.mm->pml4t), task.kernel_stack_top);
 
 	__asm__ volatile("ud2");
 }

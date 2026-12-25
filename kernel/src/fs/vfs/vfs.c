@@ -75,7 +75,6 @@ VFSNode* vfs_resolve(char* path)
 	}
 
 not_found:
-	dbgprintf("<VFS> Could not find '%s'\n", start);
 	return 0;
 }
 

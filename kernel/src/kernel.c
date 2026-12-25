@@ -51,6 +51,7 @@ static void kthread_init();
 
 void kernel_init(uint32_t multiboot, uint32_t magic)
 {
+	mb_confirm(multiboot, magic);
 	kernel_start_address = (uint64_t) &ld_kernel_start;
 	kernel_end_address = ALIGN_UP((uint64_t) &ld_kernel_end, PAGE_SIZE);
 
@@ -87,7 +88,8 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	register_interrupt_handler(0x1D, (isr_t) handle_vc);
 	register_interrupt_handler(0x1E, (isr_t) handle_sx);
 
-	mb_confirm(multiboot, magic);
+	enable_syscalls();
+
 	//mb_get_kernel_syms(); //FIXME
 
 	mb_get_vesa(&g_vesa_info);

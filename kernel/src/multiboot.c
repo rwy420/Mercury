@@ -6,8 +6,8 @@
 #include <exec/elf64/elf64.h>
 //#include <exec/elf32/elf32loader.h>
 
-extern uint32_t kernel_start_address;
-extern uint32_t kernel_end_address;
+extern uint64_t kernel_start_address;
+extern uint64_t kernel_end_address;
 
 multiboot_info_t* mb;
 

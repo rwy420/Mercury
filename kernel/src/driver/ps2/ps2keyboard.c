@@ -32,15 +32,15 @@ static void handle_interrupt()
 	if(key == 0x2A || key == 0x36) active_keymap = keymap_shift;
 	if(key == 0xAA || key == 0xB6) active_keymap = keymap;
 
-    if(key <= sizeof(keymap) && active_keymap[key])
-    {
+	if(key <= sizeof(keymap) && active_keymap[key])
+	{
 		uint32_t lock = irq_lock();
 
 		char c = active_keymap[key];
 		console_input(c);
 
 		irq_unlock(lock);
-    }
+	}
 }
 
 void ps2_kb_enable()

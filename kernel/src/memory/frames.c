@@ -42,7 +42,7 @@ void* alloc_frame()
 
 void free_frame(void* frame)
 {
-	uint32_t index = ((uint32_t) frame - FRAME_ALLOCATOR_START) / FRAME_SIZE;
+	uint32_t index = ((uint64_t) frame - FRAME_ALLOCATOR_START) / FRAME_SIZE;
 	clear_frame(index);
 }
 
@@ -81,7 +81,7 @@ void* alloc_frames(size_t count)
 
 void free_frames(void* frame, size_t count)
 {
-	uint32_t index = ((uint32_t) frame - FRAME_ALLOCATOR_START) / FRAME_SIZE;
+	uint32_t index = ((uint64_t) frame - FRAME_ALLOCATOR_START) / FRAME_SIZE;
 
 	for(uint32_t i = 0; i  < count; i++) clear_frame(index + i);
 }

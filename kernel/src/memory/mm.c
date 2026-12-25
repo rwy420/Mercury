@@ -1,11 +1,9 @@
-#include "memory/paging.h"
 #include <memory/mm.h>
+#include <memory/paging.h>
 #include <string.h>
 #include <memory/layout.h>
 #include <memory/heap.h>
-#include <memory/kmap.h>
 #include <memory/frames.h>
-#include <math.h>
 #include <vm.h>
 
 extern PML4T* g_kernel_pmlt4;
@@ -24,7 +22,6 @@ MM* mm_create(uint32_t flags)
 	}
 	else
 	{
-		//PageDirectory* directory = (PageDirectory*) virtual_to_physical(kmalloc_aligned(PAGE_SIZE, sizeof(PageDirectory)));
 		PML4T* pml4t = (PML4T*) PHYS_TO_VIRT(alloc_frame());
 		if(!pml4t) 
 		{
@@ -34,7 +31,6 @@ MM* mm_create(uint32_t flags)
 
 		memset(pml4t, 0, sizeof(PML4T));
 
-		//directory->entries[0] = g_kernel_pd->entries[0];
 		for(int i = 256; i < 512; i++)
 		{
 			pml4t->entries[i] = g_kernel_pmlt4->entries[i];
@@ -50,7 +46,7 @@ void mm_destroy(MM* mm)
 {
 	mm_free(mm);
 
-	if(!(mm->flags & MM_KERNEL)) free_frame(mm->pml4t);
+	if(!(mm->flags & MM_KERNEL)) free_frame(mm->pml4t); //TODO this isn't enough; need to free all the PDPTs, PDTs and PTs that were allocated as well
 
 	kfree(mm);
 }
@@ -85,24 +81,24 @@ static void mm_remove_region_at(MM* mm, void* virt)
 	dbgprintf("<Unhandled> MM: Remove region at 0x%x\n", (uint32_t) virt);
 }
 
-void* mm_alloc_page(MM* mm, void* virt, int page_flags)
+void* mm_alloc_page(MM* mm, void* virt, uint32_t page_flags, uint32_t region_flags)
 {
 	void* frame = alloc_frame();
 	if(!frame) return 0;
 
 	map(mm->pml4t, (uint64_t) frame, (uint64_t) virt, page_flags);
-	mm_create_region(mm, virt, PAGE_SIZE, REGION_ALLOCATED_PPAGE);
+	mm_create_region(mm, virt, PAGE_SIZE, region_flags);
 
 	return frame;
 }
 
-void* mm_alloc_pages(MM* mm, void* virt, size_t num_pages, int page_flags)
+void* mm_alloc_pages(MM* mm, void* virt, size_t num_pages, uint32_t page_flags, uint32_t region_flags)
 {
 	void* frames = alloc_frames(num_pages);
 	if(!frames) return 0;
 
 	map_area(mm->pml4t, (uint64_t) frames, (uint64_t) virt, page_flags, num_pages);
-	mm_create_region(mm, virt, num_pages * PAGE_SIZE, REGION_ALLOCATED_PPAGE);
+	mm_create_region(mm, virt, num_pages * PAGE_SIZE, region_flags);
 
 	return frames;
 }
@@ -159,48 +155,5 @@ void mm_free_region(MM* mm, MemoryRegion* region)
 		}
 
 		current = current->next;
-	}
-}
-
-void copy_from_mm(MM* target, void* buffer, uint32_t src, size_t size)
-{
-	size_t offset = 0;
-
-	while(offset < size)
-	{
-		void* s = (void*) src + offset;
-
-		size_t page_off = ((uint32_t) s) & (PAGE_SIZE - 1);
-		size_t chunk = min(PAGE_SIZE - page_off, size - offset);
-
-		uint64_t phys = virtual_to_physical(target->pml4t, (uint64_t) s);
-		void* slot = kmap((void*) phys);
-
-		memcpy(buffer + offset, (char*) slot + page_off, chunk);
-
-		kunmap(slot);
-		offset += chunk;
-	}
-}
-
-void copy_to_mm(MM* target, void* src, void* dest, size_t size)
-{
-	size_t offset = 0;
-	const char* s = (const char*) src;
-
-	while(offset < size)
-	{
-		char* d = (char*) dest + offset;
-
-		size_t page_off = ((uint32_t) d) & (PAGE_SIZE - 1);
-		size_t chunk = min(PAGE_SIZE - page_off, size - offset);
-
-		uint64_t phys = virtual_to_physical(target->pml4t, (uint64_t) d);
-		void* slot = kmap((void*) phys);
-
-		memcpy((char*) slot + page_off, s + offset, chunk);
-
-		kunmap(slot);
-		offset += chunk;
 	}
 }

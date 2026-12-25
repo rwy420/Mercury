@@ -28,14 +28,15 @@
 #define DT_STRTAB 0x5
 #define DT_SYMTAB 0x6
 #define DT_RELA 0x7
-#define DT_REL 0x11
-#define DT_RELSZ 0x12
-#define DT_RELENT 0x13
+#define DT_RELASZ 0x8
+#define DT_RELAENT 0x9
 #define DT_PLT_REL 0x14
 #define DT_JMPREL 0x17
 
 #define ELF64_R_SYM(info) 	((info) >> 32)
-#define ELF64_R_TYPE(info) 	((info) & 0xffffffffL)
+#define ELF64_R_TYPE(info) 	((info) & 0xffffffff)
+
+#define R_X86_64_JMP_SLOT 0x7
 
 typedef uint64_t Elf64_Addr;
 typedef uint16_t Elf64_Half;
@@ -104,7 +105,8 @@ typedef struct
 {
 	Elf64_Addr		r_offset;
 	Elf64_Xword		r_info;
-} __attribute__((packed)) Elf64_Rel;
+	Elf64_Sxword 		r_append;
+} __attribute__((packed)) Elf64_Rela;
 
 typedef struct
 {

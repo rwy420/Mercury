@@ -18,6 +18,7 @@
 
 Task* g_task_list;
 volatile Task* g_current_task;
+uint64_t kernel_rsp_top;
 
 pid_t next_pid = 0;
 
@@ -91,18 +92,16 @@ void task_reap(Task* task)
 		return;
 	}
 
-	void* kernel_stack = (void*) task->kernel_stack_top - KSTACK_SIZE;
-	kfree(kernel_stack);
-	//free_task_stack(task); will be handled by the mm_ helpers (//TODO)
-
 	mm_destroy(task->mm);
-
 	kfree(task);
 }
 
 void kill_task(Task* task)
 {
 	task->state = TASK_ZOMBIE;
+	
+	Task* parent = task->parent;
+	if(parent) if(parent->state == TASK_WAITING && parent->wait_reason == WAIT_CHILD) parent->state = TASK_RUNNING;
 }
 
 Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
@@ -149,46 +148,30 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
 		task->stack_top = (uint32_t) stack + stack_size;
 		task->stack_size = stack_size;
 
-		cpu_state->rsp = USER_STACK_VADDR + stack_size - 0x20;
+		cpu_state->rsp = USER_STACK_VADDR + stack_size - 8;
 	}
 
 	cpu_state->rbp = 0;
 	cpu_state->rip = (uint64_t) entry;
 
 	task->state = TASK_WAITING;
-	task->esp = cpu_state->rsp;
+	task->rsp = cpu_state->rsp;
 
 	insert_task(task);
 
 	return task;
 }
 
-void free_task_stack(Task* task)
-{	
-}
-
 void* task_alloc_stack(Task* task, size_t size)
 {
-	void* stack = mm_alloc_pages(task->mm, (void*) USER_STACK_VADDR, size / PAGE_SIZE, P_PRESENT | P_RW | P_USER);
+	void* stack = mm_alloc_pages(task->mm, (void*) USER_STACK_VADDR, size / PAGE_SIZE, P_PRESENT | P_RW | P_USER,
+			REGION_ALLOCATED_PPAGE | REGION_STACK);
 	return stack;
 }
 
 void* task_alloc_kstack(Task* task)
 {
-	/*void* kernel_stack = alloc_pages(g_kernel_pd, KSTACK_SIZE / PAGE_SIZE, PTE_PRESENT | PTE_RW);
-
-	if(!kernel_stack) return 0;
-
-	map_area((PageDirectory*) task->cr3, kernel_stack, kernel_stack, KSTACK_SIZE / PAGE_SIZE,
-			PTE_PRESENT | PTE_RW);*/
-
-
-	// TODO: Need a valloc() function to allocate kernel stacks at 0xC0000000+. This is because we switch task cr3's when the esp is still at
-	// the prior task's esp. This causes a page fault since that stack is not mapped in the new cr3's PD. kmalloc is a temporary fix since the
-	// kernel stack is available from all PD's.
-
 	void* kernel_stack = (void*) PHYS_TO_VIRT((uint64_t) alloc_frames(4));
-
 	return kernel_stack;
 }
 
@@ -228,16 +211,8 @@ uint64_t schedule(uint64_t esp, char yield)
 		if(g_current_task->state == TASK_READY || g_current_task->state == TASK_RUNNING)
 		{
 ctx_switch:
-			if(!(g_current_task->flags & TASK_KERNEL))
-			{
-				__asm__ volatile("mov $0x20, %AX");
-				__asm__ volatile("mov %AX, %DS");
-				__asm__ volatile("mov %AX, %ES");
-				__asm__ volatile("mov %AX, %FS");
-				__asm__ volatile("mov %AX, %GS");
-			}
-
 			g_tss.rsp[0] = g_current_task->kernel_stack_top;
+			kernel_rsp_top = g_current_task->kernel_stack_top;
 			__asm__ volatile("mov %%RAX, %%CR3" : : "a" (VIRT_TO_PHYS((uint64_t) g_current_task->mm->pml4t)));
 			return g_current_task->kernel_esp;
 		}

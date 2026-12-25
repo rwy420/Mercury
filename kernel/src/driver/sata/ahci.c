@@ -62,12 +62,12 @@ void port_rebase(HbaPort* port, int port_idx)
 	void* clb = kmalloc_aligned(4096, 1024);
 	memset(clb, 0, 1024);
 	port->clb = (uint32_t) clb;
-	//port->clbu = (uint32_t)clb >> 32;
+	port->clbu = (uint32_t)clb >> 32;
 
 	void* fb = kmalloc_aligned(4096, 256);
 	memset(fb, 0, 256);
 	port->fb = (uint32_t) fb;
-	//port->fbu = (uint32_t) fb >> 32;
+	port->fbu = (uint32_t) fb >> 32;
 
 	HbaCommandHeader* cmd_header = (HbaCommandHeader*) clb;
 	for(int i = 0; i < 32; i++)
@@ -149,7 +149,7 @@ int sata_read(HbaPort* port, uint32_t startl, uint32_t starth, uint32_t count, u
 	port->is = (uint32_t) -1;
 	int spin = 0;
 	int slot = find_cmd_slot(port);
-	if (slot == -1) return false;
+	if (slot == -1) return -EIO;
 	
 	HbaCommandHeader *cmd_header = (HbaCommandHeader*) port->clb;
 	cmd_header += slot;
@@ -199,7 +199,7 @@ int sata_read(HbaPort* port, uint32_t startl, uint32_t starth, uint32_t count, u
 	if (spin == 1000000)
 	{
 		kprintf("Port is hung\n");
-		return false;
+		return -EIO;
 	}
 
 	port->ci = 1 << slot;
@@ -211,15 +211,15 @@ int sata_read(HbaPort* port, uint32_t startl, uint32_t starth, uint32_t count, u
 		if (port->is & HBA_PxIS_TFES)
 		{
 			kprintf("Read disk error\n");
-			return false;
+			return -EIO;
 		}
 	}
 
 	if (port->is & HBA_PxIS_TFES)
 	{
 		kprintf("Read disk error\n");
-		return false;
+		return -EIO;
 	}
 
-	return true;
+	return -EIO;
 }

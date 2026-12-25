@@ -6,9 +6,6 @@
 
 int main()
 {
-	__asm__("xchg %bx, %bx");
-	for(;;);
-
 	char command[MAX_COMMAND_LEN];
 	char* argv[MAX_ARGS + 1];
 
@@ -54,7 +51,7 @@ int main()
 			write(1, argv[0], 0);
 			write(1, "'\n", 0);
 
-			exit(1);
+			exit(err);
 		}
 
 		if(child > 0) waitpid(child, 0, 0); 

@@ -91,15 +91,15 @@ void kfree(void* ptr)
 void* kmalloc_aligned(size_t alignment, size_t size)
 {
 	void* ptr = kmalloc(alignment + size + sizeof(void*));
-	uint32_t* aligned = (uint32_t*) ALIGN_UP((uint32_t) ptr, alignment);
-	aligned[-1] = (uint32_t) ptr;
+	uint64_t* aligned = (uint64_t*) ALIGN_UP((uint64_t) ptr, alignment);
+	aligned[-1] = (uint64_t) ptr;
 
 	return aligned;
 }
 
 void kfree_aligned(void* pointer)
 {
-	uint32_t* aligned = pointer;
+	uint64_t* aligned = pointer;
 	void* chunk = (void*) aligned[-1];
 	kfree(chunk);
 }

@@ -1,5 +1,5 @@
-GCCPARAMS = -m32 -I./ -I../../lib/libc -nostdlib -nostdinc -fno-stack-protector -ffreestanding -fpie
-LDPARAMS = -m32 -pie -nostdlib -nostdinc -I../../lib/libc -fno-stack-protector -fno-builtin -nostartfiles -ffreestanding -Wl,--hash-style=sysv
+GCCPARAMS = -m64 -I./ -I../../lib/libc -nostdlib -nostdinc -fno-stack-protector -ffreestanding -fpie
+LDPARAMS = -m64 -pie -nostdlib -nostdinc -I../../lib/libc -fno-stack-protector -fno-builtin -nostartfiles -ffreestanding -Wl,--hash-style=sysv
 
 ls.elf:
 	mkdir -p build

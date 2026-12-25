@@ -6,7 +6,7 @@ syscall_t handlers[256];
 
 void syscall(CPUState* cpu)
 {
-	uint32_t syscall = cpu->rax;
+	uint64_t syscall = cpu->rax;
 
 	if(!handlers[syscall])
 	{

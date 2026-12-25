@@ -3,7 +3,6 @@
 #include <memory/heap.h>
 #include <memory/layout.h>
 #include <string.h>
-#include <memory/kmap.h>
 #include <vesa.h>
 #include <vm.h>
 
@@ -38,16 +37,17 @@ static uint64_t* virt_to_pte(PML4T* pml4t, uint64_t virt)
 	uint16_t pt_idx = PT_INDEX(virt);
 
 	uint64_t* entry = &pml4t->entries[pml4t_idx];
-	if(!entry) return 0;
-	PDPT* pdpt = (PDPT*) (*entry & PADDR_MASK);
+	if(!entry) return 0;	
+	PDPT* pdpt = (PDPT*) PHYS_TO_VIRT((*entry & PADDR_MASK));
 	entry = &pdpt->entries[pdpt_idx];
 	if(!entry) return 0;
-	PDT* pdt = (PDT*) (*entry & PADDR_MASK);
+	PDT* pdt = (PDT*) PHYS_TO_VIRT((*entry & PADDR_MASK));
 	entry = &pdt->entries[pdt_idx];
 	if (!entry) return 0;
-	PT* pt = (PT*) (*entry & PADDR_MASK);
-	
-	return &pt->entries[pt_idx];
+	PT* pt = (PT*) PHYS_TO_VIRT((*entry & PADDR_MASK));
+	entry = &pt->entries[pt_idx];
+
+	return entry;
 }
 
 static uint64_t* next_table(uint64_t* table, int idx)
@@ -55,8 +55,10 @@ static uint64_t* next_table(uint64_t* table, int idx)
 	if(!(table[idx] & P_PRESENT))
 	{
 		uint64_t frame = (uint64_t) alloc_frame();
+		if(!frame) return 0;
+		memset((void*) PHYS_TO_VIRT(frame), 0, PAGE_SIZE);
+
 		table[idx] = (frame & PADDR_MASK) | P_PRESENT | P_RW | P_USER;
-		if(!(table[idx] & PADDR_MASK)) return 0;
 	}
 
 	return (uint64_t*) ((uint64_t) table[idx] & PADDR_MASK);
@@ -64,7 +66,10 @@ static uint64_t* next_table(uint64_t* table, int idx)
 
 uint64_t virtual_to_physical(PML4T* pml4t, uint64_t virt)
 {
-	return 0;//*virt_to_pte(pml4t, virt) & ;
+	uint64_t* pte = virt_to_pte(pml4t, virt);
+	if(!pte) return 0;
+
+	return (*pte & PADDR_MASK) + virt % PAGE_SIZE;
 }
 
 int map(PML4T* pml4t, uint64_t phys, uint64_t virt, uint32_t flags)

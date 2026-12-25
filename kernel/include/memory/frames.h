@@ -3,7 +3,7 @@
 
 #define NUM_FRAMES 0x40000
 #define FRAME_SIZE 0x1000
-#define FRAME_ALLOCATOR_START 0x40000000
+#define FRAME_ALLOCATOR_START 0x40000000ULL
 
 #include <types.h>
 
