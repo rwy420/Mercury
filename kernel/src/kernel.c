@@ -31,6 +31,7 @@
 #include <fs/initrd.h>
 #include <printf.h>
 #include <console.h>
+#include <acpi/acpi.h>
 
 extern uint8_t ld_kernel_start;
 extern uint8_t ld_kernel_end;
@@ -64,6 +65,15 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	install_tss();
 	install_idt();
 
+	mb_get_vesa(&g_vesa_info);
+	vesa_init();
+	vesa_clear();
+
+	if(acpi_init())
+	{
+		kprintf("<ACPI> ACPI initialization failed\n");
+	}
+
 	register_interrupt_handler(0x00, (isr_t) handle_de);
 	register_interrupt_handler(0x01, (isr_t) handle_db);
 	register_interrupt_handler(0x02, (isr_t) handle_nmi);
@@ -91,14 +101,9 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	enable_syscalls();
 
 	//mb_get_kernel_syms(); //FIXME
-
-	mb_get_vesa(&g_vesa_info);
-   
+ 
 	size_t heap_size = 0x1000000;
 	heap_init(kernel_end_address, heap_size);
-
-	vesa_init();
-	vesa_clear();
 
 	kprintf("<GRUB> VESA resolution set to %ux%u\n", g_vesa_info.fb_width, g_vesa_info.fb_height);
 
