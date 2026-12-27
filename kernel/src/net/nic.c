@@ -2,7 +2,7 @@
 #include <memory/heap.h>
 #include <string.h>
 
-NIC* current_nic;
+static NIC* current_nic;
 
 NIC* create_nic()
 {

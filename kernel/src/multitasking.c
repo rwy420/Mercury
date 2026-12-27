@@ -19,7 +19,7 @@ Task* g_task_list;
 volatile Task* g_current_task;
 uint64_t kernel_rsp_top;
 
-pid_t next_pid = 0;
+pid_t next_pid;
 
 extern TSS g_tss;
 
@@ -32,8 +32,7 @@ static Task* idle;
 
 void tasks_init()
 {
-	g_task_list = 0;
-	g_current_task = 0;
+	next_pid = 0;
 
 	idle = kthread_create("idle", idle_task);
 	idle->state = TASK_WAITING;
@@ -125,9 +124,9 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
 
 	if(flags & TASK_KERNEL)
 	{
-		cpu_state->cs = 0x08;
+		cpu_state->cs = KERNEL_CODE_SEGMENT;
 		cpu_state->eflags = 0x202;
-		cpu_state->ss = 0x10;
+		cpu_state->ss = KERNEL_DATA_SEGMENT;
 
 		task->stack_top = 0;
 		task->stack_size = 0;
@@ -136,14 +135,14 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
 	}
 	else
 	{
-		cpu_state->cs = 0x1B;
+		cpu_state->cs = KERNEL_CODE_SEGMENT;
 		cpu_state->eflags = 0x202;
-		cpu_state->ss = 0x23;
+		cpu_state->ss = KERNEL_DATA_SEGMENT;
 
 		void* stack = task_alloc_stack(task, stack_size);
 		if(!stack) return 0;
 
-		task->stack_top = (uint32_t) stack + stack_size;
+		task->stack_top = (uint64_t) stack + stack_size;
 		task->stack_size = stack_size;
 
 		cpu_state->rsp = USER_STACK_VADDR + stack_size - 8;
@@ -211,7 +210,7 @@ uint64_t schedule(uint64_t esp, char yield)
 ctx_switch:
 			g_tss.rsp[0] = g_current_task->kernel_stack_top;
 			kernel_rsp_top = g_current_task->kernel_stack_top;
-			__asm__ volatile("mov %%RAX, %%CR3" : : "a" (VIRT_TO_PHYS((uint64_t) g_current_task->mm->pml4t)));
+			__asm__ volatile("mov %%rax, %%cr3" : : "a" (VIRT_TO_PHYS((uint64_t) g_current_task->mm->pml4t)));
 			return g_current_task->kernel_esp;
 		}
 

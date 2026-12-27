@@ -136,12 +136,6 @@ void get_driver(DeviceDescriptor* device_descriptor)
 			switch (device_descriptor->vendor_id)
 			{
 				case 0x2829:
-					for(int page = 0; page < 6; page++)
-					{
-						//TODO TEST THIS
-						//map_page((void*)(device_descriptor->port_base[4] + (4096 * page)), (void*)(device_descriptor->port_base[4] + (4096 * page)), 
-						//		PTE_RW);
-					}
 					init_sata(device_descriptor->bars[4]->address); // BAR5
 					break;
 			}

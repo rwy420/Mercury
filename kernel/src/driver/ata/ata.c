@@ -200,10 +200,7 @@ int ata_flush(BlkDev* dev)
 
 	while(((status & 0x80) == 0x80) && ((status & 0x01) != 0x01)) status = inb(COMMAND_PORT(data->port_base));
 
-	if(status & 0x01)
-	{
-		return 0;
-	}
+	if(status & 0x01) return 0;
 
 	return 1;
 }

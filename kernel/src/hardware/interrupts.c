@@ -10,7 +10,9 @@
 
 extern volatile Task* g_current_task;
 
-isr_t interrupt_handers[256];
+static IDTDescriptor idt_descriptors[256] = {0x00};
+static IDT idt;
+static isr_t interrupt_handers[256];
 
 uint16_t hardware_interrupt_offset = 0x20;
 
@@ -18,9 +20,6 @@ void register_interrupt_handler(uint8_t n, isr_t handler)
 {
 	interrupt_handers[n] = handler;
 }
-
-IDTDescriptor idt_descriptors[256] = {0x00};
-IDT idt;
 
 static void interrupts_init_descriptor(uint32_t index, uint64_t address, uint8_t attributes)
 {

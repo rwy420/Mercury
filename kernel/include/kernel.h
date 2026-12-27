@@ -10,6 +10,6 @@
 					"                                  __/ |\n"\
 					"                                 |___/ \n"\
 					"Build %s (%s @ %s) By Arjan (rwy420)\n\n"
-#define VNAME "v0.1-a"
+#define VNAME "v0.1-a-x64"
 
 #endif

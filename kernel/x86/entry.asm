@@ -217,7 +217,5 @@ gdt_pointer:
 	dw gdt_end - gdt - 1
 	dq gdt
 
-tss: resb 104
-
 stack: resb 16384
 stack_top:
