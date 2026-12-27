@@ -4,6 +4,7 @@
 #include <acpi/madt.h>
 #include <memory/paging.h>
 #include <string.h>
+#include <printf.h>
 #include <vm.h>
 
 static RSDP* rsdp; 
@@ -68,6 +69,49 @@ static int acpi_get_tables()
 		{
 			case MADT_SIG:
 				madt = (MADT*) current;
+
+				char* current = (char*) &madt->entries;
+				char* end = (char*) madt + madt->header.length;
+
+				MADTEntryHeader* entry;
+				while(current + sizeof(MADTEntryHeader) <= end)
+				{
+					entry = (MADTEntryHeader*) current;
+
+					switch(entry->type)
+					{
+						case MADT_LAPIC:
+							MADTLAPIC* lapic = (MADTLAPIC*) entry;
+							if(!(lapic->flags & 1))
+							{
+								if(lapic->flags & 2) lapic->flags |= 1;
+								else break;
+							}
+
+							kprintf("<APIC> Found CPU %u\n", (uint8_t) lapic->apic_id);
+							
+							break;
+
+						case MADT_IOAPIC:
+							MADTIOAPIC* ioapic = (MADTIOAPIC*) entry;
+							break;
+
+						case MADT_IOAPIC_INT_SRC_OVERRIDE:
+							MADTIOAPICINTSRCOVERRIDE* intsrco = (MADTIOAPICINTSRCOVERRIDE*) entry;
+							break;
+
+						case MADT_IOAPIC_NMI:
+							MADTIOAPICNMI* nmi = (MADTIOAPICNMI*) entry;
+							break;
+
+						default:
+							break;
+
+					}
+
+					current += entry->length;
+				}
+
 				break;
 
 			case FADT_SIG:
