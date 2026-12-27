@@ -45,8 +45,6 @@ uint64_t kernel_end_address;
 VesaInfo g_vesa_info;
 multiboot_module_t* multiboot_modules;
 
-extern PML4T* g_kernel_pmlt4;
-
 static void kthread_init();
 
 void kernel_init(uint32_t multiboot, uint32_t magic)

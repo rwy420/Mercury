@@ -1,16 +1,13 @@
-#include "memory/paging.h"
-#include "vm.h"
 #include <exec/elf64/elf64loader.h>
 #include <exec/elf64/elf64.h>
 #include <exec/elf64/elf64dyn.h>
 #include <memory/heap.h>
 #include <memory/layout.h>
 #include <memory/frames.h>
+#include <memory/paging.h>
 #include <printf.h>
 #include <string.h>
 #include <errno.h>
-
-extern PML4T* g_kernel_pmlt4;
 
 void* elf64_get_entry(Elf64_Ehdr* hdr, Elf64_Load_Info* load_info)
 {

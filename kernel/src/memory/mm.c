@@ -6,7 +6,7 @@
 #include <memory/frames.h>
 #include <vm.h>
 
-extern PML4T* g_kernel_pmlt4;
+extern PML4T* g_kernel_pml4t;
 
 MM* mm_create(uint32_t flags)
 {
@@ -18,7 +18,7 @@ MM* mm_create(uint32_t flags)
 
 	if(flags & MM_KERNEL)
 	{
-		mm->pml4t = g_kernel_pmlt4;
+		mm->pml4t = g_kernel_pml4t;
 	}
 	else
 	{
@@ -33,7 +33,7 @@ MM* mm_create(uint32_t flags)
 
 		for(int i = 256; i < 512; i++)
 		{
-			pml4t->entries[i] = g_kernel_pmlt4->entries[i];
+			pml4t->entries[i] = g_kernel_pml4t->entries[i];
 		}
 
 		mm->pml4t = pml4t;

@@ -11,13 +11,12 @@ extern PDPT 	bootstrap_pdpt0;
 extern PDT 	bootstrap_pdt0;
 extern PT 	bootstrap_pt0;
 
-PML4T* 		g_kernel_pmlt4;
+PML4T* 		g_kernel_pml4t;
 
 static PDPT 	pmap_pdpt __attribute__((aligned(PAGE_SIZE)));
 static PDT 	pmap_pdt0g __attribute__((aligned(PAGE_SIZE)));
 static PDT 	pmap_pdt1g __attribute__((aligned(PAGE_SIZE)));
 static PDT 	pmap_pdt4g __attribute__((aligned(PAGE_SIZE)));
-
 
 PDPT* p_pmap_pdpt = (PDPT*) KVIRT_TO_PHYS((uint64_t) &pmap_pdpt);
 PDT* p_pmap_pdt0g = (PDT*) KVIRT_TO_PHYS((uint64_t) &pmap_pdt0g);
@@ -109,7 +108,7 @@ int unmap_area(PML4T* pml4t, uint64_t virt, size_t num_pages)
 
 PML4T* paging_init()
 {
-	g_kernel_pmlt4 = (PML4T*) PHYS_TO_VIRT((uint64_t) &bootstrap_pml4t);
+	g_kernel_pml4t = (PML4T*) PHYS_TO_VIRT((uint64_t) &bootstrap_pml4t);
 
 	// Hardcoded physmap of the first two GB
 	for(int i = 0; i < 512; i++)
@@ -130,5 +129,5 @@ PML4T* paging_init()
 	bootstrap_pml4t.entries[PML4T_INDEX(PHYS_BASE)] = ((uint64_t) p_pmap_pdpt) | P_PRESENT | P_RW;
 //	bootstrap_pml4t.entries[0] = 0;
 
-	return g_kernel_pmlt4;
+	return g_kernel_pml4t;
 }

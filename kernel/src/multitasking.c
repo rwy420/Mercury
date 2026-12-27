@@ -22,7 +22,6 @@ uint64_t kernel_rsp_top;
 pid_t next_pid = 0;
 
 extern TSS g_tss;
-extern PML4T* g_kernel_pmlt4;
 
 void idle_task()
 {

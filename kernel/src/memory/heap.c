@@ -3,8 +3,6 @@
 #include <string.h>
 #include <irqlock.h>
 
-extern PML4T* g_kernel_pmlt4;
-
 MemoryChunk* first;
 
 int heap_init(size_t start, size_t size)
