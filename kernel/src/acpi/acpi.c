@@ -1,3 +1,4 @@
+#include "cpuid.h"
 #include <acpi/acpi.h>
 #include <acpi/rsdt.h>
 #include <acpi/fadt.h>
@@ -82,14 +83,18 @@ static int acpi_get_tables()
 					{
 						case MADT_LAPIC:
 							MADTLAPIC* lapic = (MADTLAPIC*) entry;
+							uint32_t active_cpu = (cpuid_b(1) >> 24) & 0xFF;
+
+							if(active_cpu == lapic->apic_id) break;
+
 							if(!(lapic->flags & 1))
 							{
 								if(lapic->flags & 2) lapic->flags |= 1;
 								else break;
 							}
 
-							kprintf("<APIC> Found CPU %u\n", (uint8_t) lapic->apic_id);
-							
+							kprintf("<APIC> Found available CPU %u\n", lapic->apic_id);
+
 							break;
 
 						case MADT_IOAPIC:
