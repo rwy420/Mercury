@@ -94,6 +94,7 @@ static int acpi_get_tables()
 							}
 
 							kprintf("<APIC> Found available CPU %u\n", lapic->apic_id);
+							//TODO: Boot CPUs from here eventually
 
 							break;
 
