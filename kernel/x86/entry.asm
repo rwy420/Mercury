@@ -7,9 +7,14 @@ MBFLAGS		equ MBALIGN | MEMINFO | VIDEO_MODE
 MAGIC		equ 0x1BADB002
 CHECKSUM	equ -(MAGIC + MBFLAGS)
 
-PT_ADDR_MASK 	equ 0xfffffffffff000
-PT_PRESENT 	equ 1 << 0
-PT_WRITE 	equ 1 << 1
+PADDR_MASK 	equ 0xfffffffffff000
+P_PRESENT 	equ 1 << 0
+P_WRITE 	equ 1 << 1
+
+EFLAGS_CPUID 	equ 1 << 21
+
+CPUID_EXT_FEAT 	equ 0x80000001
+CPUID_LM 	equ 1 << 29
 
 section .multiboot.data
 align 4
@@ -49,6 +54,30 @@ _start:
 	
 	mov esp, stack_top
 
+	; check cpuid support
+	pushfd
+	pop eax
+
+	mov ecx, eax
+	xor eax, EFLAGS_CPUID
+	push eax
+
+	popfd
+	pushfd
+	pop eax
+
+	push ecx
+	popfd
+
+	xor eax, ecx
+	je .halt
+
+	; check long mode support
+	mov eax, CPUID_EXT_FEAT
+	cpuid
+	test edx, CPUID_LM
+	jz .halt
+
 	mov eax, cr0
 	and eax, 01111111111111111111111111111111b
 	mov cr0, eax
@@ -59,30 +88,30 @@ _start:
 	; pml4t[0] = pdpt 
 	mov edi, cr3
 	mov eax, bootstrap_pdpt0
-	or eax, 0x3
+	or eax, P_PRESENT | P_WRITE 
 	mov [edi], eax
 
 	; pml4t[511] = pdpt 
 	mov edi, bootstrap_pml4t
 	add edi, (8 * 511)
 	mov eax, bootstrap_pdpt0
-	or eax, 0x3
+	or eax, P_PRESENT | P_WRITE
 	mov [edi], eax
 
 	; pdpt[0] = pdt
 	mov edi, bootstrap_pdpt0
 	mov eax, bootstrap_pdt0
-	or eax, 0x3
+	or eax, P_PRESENT | P_WRITE
 	mov [edi], eax
 
 	; pdt[0] = pt0
 	mov edi, bootstrap_pdt0
 	mov eax, bootstrap_pt0
-	or eax, 0x3
+	or eax, P_PRESENT | P_WRITE
 	mov [edi], eax
 
 	mov edi, bootstrap_pt0
-	mov ebx, 0x3
+	mov ebx, P_PRESENT | P_WRITE
 	mov ecx, 512
 
 	call map_pt
@@ -91,11 +120,11 @@ _start:
 	mov edi, bootstrap_pdt0
 	add edi, 8
 	mov eax, bootstrap_pt1
-	or eax, 0x3
+	or eax, P_PRESENT | P_WRITE
 	mov [edi], eax
 
 	mov edi, bootstrap_pt1
-	mov ebx, 0x3
+	mov ebx, P_PRESENT | P_WRITE
 	add ebx, 0x200000
 	mov ecx, 512
 
@@ -105,11 +134,11 @@ _start:
 	mov edi, bootstrap_pdt0
 	add edi, 16
 	mov eax, bootstrap_pt2
-	or eax, 0x3
+	or eax, P_PRESENT | P_WRITE
 	mov [edi], eax
 
 	mov edi, bootstrap_pt2
-	mov ebx, 0x3
+	mov ebx, P_PRESENT | P_WRITE
 	add ebx, 0x400000
 	mov ecx, 512
 
@@ -119,7 +148,7 @@ _start:
 	mov edi, bootstrap_pdpt0
 	add edi, (8 * 510)
 	mov eax, bootstrap_pdt0
-	or eax, 0x3
+	or eax, P_PRESENT | P_WRITE
 	mov [edi], eax
 
 	mov eax, cr4
@@ -139,6 +168,9 @@ _start:
 
 	jmp 0x08:entry64 
 
+.halt:
+	hlt 
+	jmp .halt
 
 map_pt:
 .set_entry
