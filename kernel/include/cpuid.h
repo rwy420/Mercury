@@ -10,4 +10,12 @@ static inline uint32_t cpuid_b(int code)
 	return b;
 }
 
+
+static inline uint32_t cpuid_d(int code)
+{
+	uint32_t d;
+	__asm__ volatile("cpuid" : "=d" (d) : "a" (code) : "ebx", "ecx");
+	return d;
+}
+
 #endif

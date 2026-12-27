@@ -1,5 +1,6 @@
 #include <driver/ps2/ps2keyboard.h>
 #include <memory/heap.h>
+#include <hardware/apic.h>
 #include <hardware/interrupts.h>
 #include <printf.h>
 #include <irqlock.h>
@@ -41,6 +42,8 @@ static void handle_interrupt()
 
 		irq_unlock(lock);
 	}
+
+	apic_confirm();
 }
 
 void ps2_kb_enable()

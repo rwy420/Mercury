@@ -10,6 +10,7 @@
 #include <panic.h>
 #include <thread.h>
 #include <tss.h>
+#include <timer.h>
 #include <memory/gdt.h>
 #include <driver/driver.h>
 #include <driver/vga/vga.h>
@@ -17,7 +18,7 @@
 #include <driver/ata/ata.h>
 #include <hardware/interrupts.h>
 #include <hardware/pci.h>
-#include <hardware/pit.h>
+#include <hardware/apic.h>
 #include <memory/heap.h>
 #include <string.h>
 #include <memory/paging.h>
@@ -35,8 +36,6 @@
 
 extern uint8_t ld_kernel_start;
 extern uint8_t ld_kernel_end;
-
-extern uint32_t g_ms_since_init;
 
 extern Task* g_current_task;
 
@@ -58,9 +57,8 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 
 	paging_init();
 
-	register_interrupt_handler(0x20, (isr_t) pit_handle_interrupt);
+	register_interrupt_handler(0x20, (isr_t) timer_handle_interrupt);
 
-	pit_init(250);
 	gdt_reload();
 	install_tss();
 	install_idt();
@@ -68,11 +66,6 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	mb_get_vesa(&g_vesa_info);
 	vesa_init();
 	vesa_clear();
-
-	if(acpi_init())
-	{
-		kprintf("<ACPI> ACPI initialization failed\n");
-	}
 
 	register_interrupt_handler(0x00, (isr_t) handle_de);
 	register_interrupt_handler(0x01, (isr_t) handle_db);
@@ -97,6 +90,16 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	register_interrupt_handler(0x1C, (isr_t) handle_hv);
 	register_interrupt_handler(0x1D, (isr_t) handle_vc);
 	register_interrupt_handler(0x1E, (isr_t) handle_sx);
+
+	if(acpi_init())
+	{
+		kprintf("<ACPI> ACPI initialization failed\n");
+	}
+
+	if(enable_local_apic())
+	{
+		kprintf("<APIC> APIC initialization failed\n");
+	}
 
 	enable_syscalls();
 
@@ -133,7 +136,7 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 
 	if(!kthread_create("init", kthread_init)) panic("Could not create init process", 0);
 
-	pit_set_schedule(1);
+	timer_set_schedule(1);
 
 	while(1);
 }

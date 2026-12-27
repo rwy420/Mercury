@@ -1,12 +1,10 @@
 #include <panic.h>
-#include <hardware/pit.h>
 #include <memory/gdt.h>
 #include <vesa.h>
 #include <printf.h>
 
 void panic(const char* reason, CPUState* cpu)
 {
-	pit_set_schedule(0);
 	kprintf("\n\nKERNEL PANIC: %s =(\n", reason);
 
 	if(cpu)

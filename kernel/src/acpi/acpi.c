@@ -1,4 +1,3 @@
-#include "cpuid.h"
 #include <acpi/acpi.h>
 #include <acpi/rsdt.h>
 #include <acpi/fadt.h>
@@ -6,12 +5,14 @@
 #include <memory/paging.h>
 #include <string.h>
 #include <printf.h>
-#include <vm.h>
+#include <cpuid.h>
 
 static RSDP* rsdp; 
 static RSDT* rsdt;
 static FADT* fadt;
 static MADT* madt;
+
+uint64_t ioapic_base;
 
 static int look_for_rsdp(uint64_t start, uint64_t limit)
 {
@@ -100,6 +101,7 @@ static int acpi_get_tables()
 
 						case MADT_IOAPIC:
 							MADTIOAPIC* ioapic = (MADTIOAPIC*) entry;
+							ioapic_base = PHYS_TO_VIRT(ioapic->address);
 							break;
 
 						case MADT_IOAPIC_INT_SRC_OVERRIDE:

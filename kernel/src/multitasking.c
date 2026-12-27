@@ -1,12 +1,11 @@
-#include "memory/mm.h"
 #include <thread.h>
 #include <panic.h>
 #include <memory/paging.h>
+#include <memory/mm.h>
 #include <types.h>
 #include <memory/frames.h>
 #include <multitasking.h>
 #include <hardware/interrupts.h>
-#include <hardware/pit.h>
 #include <string.h>
 #include <memory/heap.h>
 #include <memory/gdt.h>

@@ -1,11 +1,12 @@
-#include <hardware/pit.h>
 #include <types.h>
 #include <memory/gdt.h>
 #include <string.h>
 #include <hardware/interrupts.h>
 #include <hardware/pic.h>
+#include <hardware/apic.h>
 #include <syscall.h>
 #include <multitasking.h>
+#include <timer.h>
 
 extern volatile Task* g_current_task;
 
@@ -77,7 +78,7 @@ uint64_t interrupt_handler(uint64_t interrupt, uint64_t esp)
 	CPUState* cpu_state = (CPUState*) esp;		
 	g_current_task->kernel_esp = esp;
 
-	if(interrupt == 0x20) esp = pit_handle_interrupt(esp);
+	if(interrupt == 0x20) esp = timer_handle_interrupt(esp);
 	else if(interrupt == 0x81) esp = schedule(esp, 1); 
 
 	if(interrupt_handers[interrupt] != 0x00)
@@ -87,7 +88,7 @@ uint64_t interrupt_handler(uint64_t interrupt, uint64_t esp)
 
 	if(hardware_interrupt_offset <= interrupt && interrupt < hardware_interrupt_offset + 16)
 	{
-		pic_confirm(interrupt);
+		//apic_confirm();
 	}
 
 	return esp;
