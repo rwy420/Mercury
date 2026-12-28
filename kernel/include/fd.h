@@ -13,19 +13,12 @@ typedef enum
 	FD_DEVICE
 } FILE_DESCRIPTOR_TYPE;
 
-typedef enum
-{
-	SEEK_SET,
-	SEEK_CUR,
-	SEEK_END
-} SEEK_WHENCE;
-
 typedef struct
 {
 	uint32_t id;
 	uint8_t attributes;
 	FILE_DESCRIPTOR_TYPE type;
-	uint32_t offset;
+	size_t offset;
 	VFSNode* node;
 } FileDescriptor;
 

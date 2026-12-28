@@ -112,8 +112,13 @@ ssize_t read(int fd, void* buffer, size_t length)
 	FileDescriptor* file = &g_file_descriptors[fd];
 	if(!file) return -EBADF;
 
-	if(file->node->fs->ops->read) return file->node->fs->ops->read(file->node, buffer, file->offset, length);
+	ssize_t nread = 0;
+	if(file->node->fs->ops->read) nread = file->node->fs->ops->read(file->node, buffer, file->offset, length);
 	else return -EIO;
+
+	file->offset += nread;
+
+	return nread;
 }
 
 ssize_t write(int fd, void* buffer, size_t length)
@@ -122,8 +127,13 @@ ssize_t write(int fd, void* buffer, size_t length)
 	FileDescriptor* file = &g_file_descriptors[fd];
 	if(!file) return -EBADF;
 
-	if(file->node->fs->ops->write) return file->node->fs->ops->write(file->node, buffer, file->offset, length);
+	ssize_t nwritten = 0;
+	if(file->node->fs->ops->write) nwritten = file->node->fs->ops->write(file->node, buffer, file->offset, length);
 	else return -EROFS;
+
+	file->offset += nwritten;
+
+	return nwritten;
 }
 
 int close(int fd)
@@ -137,9 +147,35 @@ int close(int fd)
 	else return -EIO;
 }
 
-int seek(int fd, uint32_t offset)
+size_t seek(int fd, uint32_t offset, int whence)
 {
-	return -ENOSYS;
+	if(fd > MAX_FD_COUNT) return -EBADF;
+	FileDescriptor* file = &g_file_descriptors[fd];
+	if(!file) return -EBADF;
+
+	switch(whence)
+	{
+		case SEEK_SET:
+			file->offset = offset;
+			break;
+
+		case SEEK_CUR:
+			file->offset += offset;
+			break;
+
+		case SEEK_END:
+			ssize_t size = get_size(fd);
+			if(size < 0) return size;
+
+			file->offset = size;
+			break;
+
+		default:
+			return -EIO;
+		
+	}
+
+	return file->offset;
 }
 
 ssize_t get_size(int fd)

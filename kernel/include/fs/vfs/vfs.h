@@ -7,6 +7,13 @@
 struct VFSNodeOps;
 struct VFSMount;
 
+typedef enum
+{
+	SEEK_SET, 
+	SEEK_CUR,
+	SEEK_END
+} SEEK_WHENCE;
+
 typedef struct
 {
 	uint64_t ino;
@@ -60,7 +67,7 @@ int open(char* path);
 ssize_t read(int fd, void* buffer, size_t length);
 ssize_t write(int fd, void* buffer, size_t length);
 int close(int fd);
-int seek(int fd, uint32_t offset);
+size_t seek(int fd, uint32_t offset, int whence);
 ssize_t get_size(int fd);
 
 #endif
