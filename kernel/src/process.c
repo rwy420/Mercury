@@ -34,11 +34,28 @@ pid_t syscall_fork(CPUState* cpu)
 	return child;
 }
 
-int syscall_waitpid(CPUState* cpu)
+int syscall_waitid(CPUState* cpu)
+{
+	return -ENOSYS;
+}
+
+int syscall_execve(CPUState* cpu)
+{
+	const char* path = (char*) cpu->rdi;
+	const char** argv = (const char**) cpu->rsi;
+	const char** envp = (const char**) cpu->rdx;
+
+	int err = execve(path, argv, 0);
+	
+	return err;
+}
+
+int syscall_wait4(CPUState* cpu)
 {
 	pid_t pid = cpu->rdi; //-1 = any child
 	int* stat = (int*) cpu->rsi;
 	int options = cpu->rdx;
+	void* rusage = (void*) cpu->r10;
 	int has_child = 0;
 
 	for(;;)
@@ -78,25 +95,6 @@ step:
 		g_current_task->wait_reason = WAIT_CHILD;
 		__asm__("int $0x81");
 	}
-}
-
-int syscall_execve(CPUState* cpu)
-{
-	const char* path = (char*) cpu->rdi;
-	const char** argv = (const char**) cpu->rsi;
-	const char** envp = (const char**) cpu->rdx;
-
-	int err = execve(path, argv, 0);
-	
-	return err;
-}
-
-int syscall_wait4(CPUState* cpu)
-{
-	dbgprintf("UNHANDLED SYSCALL: wait4\nI'm just gonna wait4ever then...\n");
-	kill_task(g_current_task);
-	__asm__("int $0x81");
-	return 0;
 } 
 
 static void setup_task_stack(Task* task, const char** argv, const char** envp)

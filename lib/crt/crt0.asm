@@ -15,7 +15,7 @@ _start:
 
 	; Exit
 	mov rdi, rax
-	mov rax, 1
+	mov rax, 0x3C
 	int 0x80
 
 	ud2

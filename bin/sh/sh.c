@@ -54,7 +54,7 @@ int main()
 			exit(err);
 		}
 
-		if(child > 0) waitpid(child, 0, 0); 
+		if(child > 0) wait4(child, 0, 0, 0); 
 	}
 
 	return 0;

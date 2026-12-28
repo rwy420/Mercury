@@ -3,5 +3,5 @@
 
 ssize_t getdents(int fd, void* buffer, size_t count)
 {
-	return syscall(0x8D, fd, (uint64_t) buffer, count);
+	return syscall(0x4E, fd, (uint64_t) buffer, count, 0, 0);
 }

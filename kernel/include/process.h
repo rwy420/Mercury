@@ -7,7 +7,7 @@
 
 void syscall_exit(CPUState* cpu);
 pid_t syscall_fork(CPUState* cpu);
-int syscall_waitpid(CPUState* cpu);
+int syscall_waitid(CPUState* cpu);
 int syscall_execve(CPUState* cpu);
 int syscall_wait4(CPUState* cpu);
 
