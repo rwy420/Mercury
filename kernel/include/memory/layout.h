@@ -9,7 +9,7 @@
 #define KVIRT_TO_PHYS(x) ((uint64_t)(x) - KERNEL_VADDR)
 
 
-
+#define USER_END 			0xFFFFFFFF //TODO extend this reasonably
 
 
 #define EXEC_OBJ_VADDR			0x20000000

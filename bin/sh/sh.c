@@ -3,6 +3,7 @@
 #include <types.h>
 #include <unistd.h>
 #include <wait.h>
+#include <string.h>
 
 int main()
 {
@@ -11,7 +12,7 @@ int main()
 
 	for(;;)
 	{
-		write(1, "# ", 2);
+		write(1, "# ", 3);
 		ssize_t len = read(0, command, MAX_COMMAND_LEN - 1);
 
 		if(len <= 0) continue;
@@ -47,9 +48,9 @@ int main()
 		{
 			int err = execve(argv[0], argv, 0);
 			
-			write(1, "Could not execute '", 0);
-			write(1, argv[0], 0);
-			write(1, "'\n", 0);
+			write(1, "Could not execute '", 20);
+			write(1, argv[0], strlen(argv[0]) + 1);
+			write(1, "'\n", 3);
 
 			exit(err);
 		}

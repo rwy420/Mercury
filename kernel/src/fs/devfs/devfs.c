@@ -101,6 +101,7 @@ ssize_t devfs_read(VFSNode* node, void* buffer, size_t offset, size_t length)
 ssize_t devfs_write(VFSNode* node, void* buffer, size_t offset, size_t length)
 {
 	Device* dev = node->fs_object;
+	ssize_t nwritten = 0;
 
 	//TODO: fix attributes; right now, 0x02 = blkdev, 0x01 = chardev
 	if(dev->attributes == 0x02)
@@ -110,10 +111,10 @@ ssize_t devfs_write(VFSNode* node, void* buffer, size_t offset, size_t length)
 	else if(dev->attributes == 0x01)
 	{
 		CharDev* chardev = dev->data;
-		chardev->ops->write(0, buffer, length);
+		nwritten = chardev->ops->write(0, buffer, length);
 	}
 
-	return 0;
+	return nwritten;
 }
 
 ssize_t devfs_read_dir(VFSNode* node, DirEnt* buffer, size_t count)

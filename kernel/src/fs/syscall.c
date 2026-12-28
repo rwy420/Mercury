@@ -2,6 +2,7 @@
 #include <fs/syscall.h>
 #include <fd.h>
 #include <errno.h>
+#include <user.h>
 
 extern FileDescriptor g_file_descriptors[MAX_FD_COUNT];
 
@@ -19,19 +20,32 @@ ssize_t syscall_read(CPUState* cpu)
 ssize_t syscall_write(CPUState* cpu)
 {
 	uint32_t fd = cpu->rdi;
-	char* buffer = (char*) cpu->rsi;
 	ssize_t length = cpu->rdx;
 
-	ssize_t bytes = write(fd, buffer, length);
+	char buffer[0xFF];
+	size_t nwritten = 0;
 
-	return bytes;
+	while(nwritten < length)
+	{
+		size_t bytes_rep = length - nwritten < sizeof(buffer) ? length - nwritten : sizeof(buffer);
+
+		if(copy_from_user(&buffer, (void*) cpu->rsi + nwritten, bytes_rep)) return -EIO;
+
+		ssize_t n = write(fd, &buffer, length);
+
+		if(n < 0) return n;
+
+		nwritten += n;
+	}
+
+	return nwritten;
 }
 
 int syscall_open(CPUState* cpu)
 {
-	char* filename = (char*) cpu->rdi;
+	char filename[0xFF];
+	strncpy_from_user(&filename, (void*) cpu->rdi, sizeof(filename));
 	int flags = cpu->rsi;
-
 	int fd = open(filename);
 
 	return fd; 

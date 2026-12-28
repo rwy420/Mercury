@@ -1,6 +1,7 @@
 #include <ls.h>
 #include <stdio.h>
 #include <dirent.h>
+#include <string.h>
 
 static char buffer[1024];
 
@@ -20,13 +21,13 @@ int main(int argc, char** argv)
 	{
 		Mercury_DirEnt* ent = (Mercury_DirEnt*) &buffer + nparsed;
 
-		write(1, ent->name, 0);
-		write(1, "   ", 0);
+		write(1, ent->name, strlen(ent->name) + 1);
+		write(1, "   ", 4);
 
 		nparsed += ent->dirent_size;
 	}
 
-	write(1, "\n", 0);
+	write(1, "\n", 2);
 	
 	close(dir);
 

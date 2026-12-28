@@ -107,5 +107,5 @@ int console_read(uint32_t dev, void* buffer, size_t size)
 int console_write(uint32_t dev, void* buffer, size_t size)
 {
 	kprintf(buffer); //TODO: this sucks
-	return 0;
+	return size;
 }
