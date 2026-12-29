@@ -7,6 +7,7 @@
 #include <syscall.h>
 #include <multitasking.h>
 #include <timer.h>
+#include <user.h>
 
 extern volatile Task* g_current_task;
 
@@ -74,6 +75,7 @@ void install_idt()
 
 uint64_t interrupt_handler(uint64_t interrupt, uint64_t esp)
 {
+	smap_disable();
 	CPUState* cpu_state = (CPUState*) esp;		
 	g_current_task->kernel_esp = esp;
 
@@ -91,4 +93,4 @@ uint64_t interrupt_handler(uint64_t interrupt, uint64_t esp)
 	}
 
 	return esp;
-};
+}

@@ -3,6 +3,8 @@ global userland_copy_crit
 global userland_strncpy
 global userland_strncpy_crit
 global userland_copy_stop
+global smap_disable
+global smap_enable
 
 extern smap_supported
 

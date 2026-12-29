@@ -16,4 +16,7 @@ void userland_copy_crit();
 void userland_strncpy_crit();
 void userland_copy_stop();
 
+void smap_enable();
+void smap_disable();
+
 #endif
