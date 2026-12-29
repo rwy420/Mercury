@@ -18,8 +18,8 @@ userland_copy_crit:
 userland_strncpy:
 	test rdx, rdx
 	jz userland_copy_stop
-	mov al, [rsi]
 	call smap_set_ac
+	mov al, [rsi]
 userland_strncpy_crit:
 	mov [rdi], al
 	inc rsi

@@ -1,6 +1,8 @@
 #include <user.h>
 #include <errno.h>
 #include <memory/layout.h>
+#include <process.h>
+#include <string.h>
 
 static inline int range_ok(uint64_t addr, size_t len)
 {

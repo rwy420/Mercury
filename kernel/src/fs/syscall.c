@@ -1,4 +1,3 @@
-#include "vm.h"
 #include <fs/syscall.h>
 #include <fd.h>
 #include <errno.h>
@@ -9,12 +8,26 @@ extern FileDescriptor g_file_descriptors[MAX_FD_COUNT];
 ssize_t syscall_read(CPUState* cpu)
 {
 	uint32_t fd = cpu->rdi;
-	char* buffer = (char*) cpu->rsi;
 	ssize_t length = cpu->rdx;
 
-	ssize_t bytes = read(fd, buffer, length);
+	char buffer[0xFF] = {0};
+	size_t nread = 0;
 
-	return bytes;
+	while(nread < length)
+	{
+		size_t bytes_rep = length - nread < sizeof(buffer) ? length - nread : sizeof(buffer);
+			
+		ssize_t n = read(fd, &buffer, bytes_rep);
+		if(copy_to_user((void*) cpu->rsi + nread, (void*) buffer, n)) return -EIO;
+		if(n < 0) return n;
+
+		nread += n;
+		if(n < bytes_rep) break;
+	}
+
+	void* buf = (void*) cpu->rsi;
+
+	return nread;
 }
 
 ssize_t syscall_write(CPUState* cpu)
@@ -22,7 +35,7 @@ ssize_t syscall_write(CPUState* cpu)
 	uint32_t fd = cpu->rdi;
 	ssize_t length = cpu->rdx;
 
-	char buffer[0xFF];
+	char buffer[0xFF] = {0};
 	size_t nwritten = 0;
 
 	while(nwritten < length)
@@ -30,12 +43,12 @@ ssize_t syscall_write(CPUState* cpu)
 		size_t bytes_rep = length - nwritten < sizeof(buffer) ? length - nwritten : sizeof(buffer);
 
 		if(copy_from_user(&buffer, (void*) cpu->rsi + nwritten, bytes_rep)) return -EIO;
-
-		ssize_t n = write(fd, &buffer, length);
+		ssize_t n = write(fd, &buffer, bytes_rep);
 
 		if(n < 0) return n;
 
 		nwritten += n;
+		if(n < bytes_rep) break;
 	}
 
 	return nwritten;

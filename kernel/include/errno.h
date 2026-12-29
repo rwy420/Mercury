@@ -5,6 +5,7 @@
 #define ENOENT 		 2 // No such file or directory
 #define ESRCH 		 3 // No such process
 #define EIO 		 5 // I/O error
+#define E2BIG 		 7 // Arg list too long
 #define ENOEXEC 	 8 // Bad executable
 #define EBADF 		 9 // Invalid FD
 #define ECHILD 		10 // Process has no children

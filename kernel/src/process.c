@@ -13,6 +13,7 @@
 #include <vm.h>
 #include <errno.h>
 #include <tss.h>
+#include <user.h>
 
 extern Task* g_task_list;
 extern volatile Task* g_current_task;
@@ -41,11 +42,12 @@ int syscall_waitid(CPUState* cpu)
 
 int syscall_execve(CPUState* cpu)
 {
-	const char* path = (char*) cpu->rdi;
+	char path[0xFF];
+	strncpy_from_user(&path, (void*) cpu->rdi, sizeof(path));
 	const char** argv = (const char**) cpu->rsi;
 	const char** envp = (const char**) cpu->rdx;
 
-	int err = execve(path, argv, 0);
+	int err = execve(path, argv, envp);
 	
 	return err;
 }
@@ -182,7 +184,7 @@ pid_t fork()
 			//FIXME ugly special case
 			if(current->flags & REGION_STACK) child->stack_top = ((uint64_t) pages) + child->stack_size;
 
-			memcpy((void*) PHYS_TO_VIRT((uint64_t) pages), current->start, current->size);
+			copy_from_user((void*) PHYS_TO_VIRT((uint64_t) pages), current->start, current->size);
 		}
 
 		current = current->next;
