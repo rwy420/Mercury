@@ -16,7 +16,9 @@ userland_copy_crit:
 	jmp userland_copy_stop
 
 userland_strncpy:
-	test rdx, rdx
+	mov rcx, rdx ; so it matches reb movsb since they use the same return code
+.loop:
+	test rcx, rcx
 	jz userland_copy_stop
 	call smap_set_ac
 	mov al, [rsi]
@@ -24,10 +26,10 @@ userland_strncpy_crit:
 	mov [rdi], al
 	inc rsi
 	inc rdi
-	dec rdx
+	dec rcx
 	test al, al
 	jz userland_copy_stop
-	jmp userland_strncpy
+	jmp userland_strncpy.loop
 userland_copy_stop:
 	call smap_clear_ac
 	mov rax, rcx

@@ -44,8 +44,39 @@ int syscall_execve(CPUState* cpu)
 {
 	char path[0xFF];
 	strncpy_from_user(&path, (void*) cpu->rdi, sizeof(path));
-	const char** argv = (const char**) cpu->rsi;
-	const char** envp = (const char**) cpu->rdx;
+
+	void* args_buffer = (void*) PHYS_TO_VIRT((uint64_t) mm_alloc_page(g_current_task->mm, 0, P_PRESENT | P_RW, 0));
+	ExecArgs* args = (ExecArgs*) args_buffer;
+
+
+	const char** user_argv = (const char**) cpu->rsi;
+	const char** user_envp = (const char**) cpu->rdx;
+
+	if(user_argv)
+	{
+		size_t written = 0;
+		for(int i = 0;; i++)
+		{
+			const char* str;
+			if(copy_from_user((void*) &str, (void*) &user_argv[i], sizeof(str))) return -EIO;
+
+			if(!str)
+			{
+				args->argv[i] = 0;
+				break;
+			}
+
+			if(i == MAX_ARGS) break;
+
+			int left = strncpy_from_user(args->strings + written, (void*) str, MAX_ARGS_STRLEN - written);
+
+			args->argv[i] = (args->strings) + written;
+			written += (MAX_ARGS_STRLEN - written) - left;
+		}
+	}
+
+	const char** argv = (const char**) args->argv;
+	const char** envp = (const char**) args->envp;
 
 	int err = execve(path, argv, envp);
 	
@@ -55,9 +86,9 @@ int syscall_execve(CPUState* cpu)
 int syscall_wait4(CPUState* cpu)
 {
 	pid_t pid = cpu->rdi; //-1 = any child
-	int* stat = (int*) cpu->rsi;
+	int* stat = 0;//(int*) cpu->rsi;
 	int options = cpu->rdx;
-	void* rusage = (void*) cpu->r10;
+	void* rusage = 0; //(void*) cpu->r10;
 	int has_child = 0;
 
 	for(;;)

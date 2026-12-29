@@ -1,9 +1,17 @@
 #ifndef __MERCURY__PROCESS_H
 #define __MERCURY__PROCESS_H
 
-#define MAX_ARGS 0x20
+#define MAX_ARGS 	0x20
+#define MAX_ARGS_STRLEN 0x200
 
 #include <hardware/interrupts.h>
+
+typedef struct
+{
+	char* argv[MAX_ARGS + 1];
+	char* envp[MAX_ARGS + 1];
+	char strings[MAX_ARGS_STRLEN];
+} ExecArgs;
 
 void syscall_exit(CPUState* cpu);
 pid_t syscall_fork(CPUState* cpu);

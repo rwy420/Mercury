@@ -77,6 +77,7 @@ int syscall_lseek(CPUState* cpu)
 
 ssize_t syscall_getdents(CPUState* cpu)
 {
+	//TODO: Use offsets on open directories and use those so read_dir can get a starting point. Can then read one DirEnt at a time and won't have to touch user data
 	uint32_t fd_idx = cpu->rdi;
 	DirEnt* buffer = (DirEnt*) cpu->rsi;
 	size_t count = cpu->rdx;
