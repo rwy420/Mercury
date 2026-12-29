@@ -37,6 +37,8 @@
 extern uint8_t ld_kernel_start;
 extern uint8_t ld_kernel_end;
 
+extern uint8_t smap_supported;
+
 extern Task* g_current_task;
 
 uint64_t kernel_start_address;
@@ -100,6 +102,7 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	}
 
 	enable_syscalls();
+	if(smap_supported) kprintf("<Mercury> Supervisor Memory Access Protection is active\n");
 
 	//mb_get_kernel_syms(); //FIXME
  

@@ -1,10 +1,32 @@
+CPUID_SMAP 	equ 1 << 20
+CPUID_SMEP 	equ 1 << 7
+CR4_SMAP 	equ 1 << 21
+CR4_SMEP 	equ 1 << 20
+
 extern kernel_rsp_top
 extern handle_irq_128
 
 global syscall_entry
 global enable_syscalls
+global smap_supported
 
 enable_syscalls:
+	; SMAP and SMEP
+	mov eax, 7
+	xor ecx, ecx
+	cpuid
+	test ebx, CPUID_SMAP
+	jz .supervisor_mp_done
+	mov byte [smap_supported], 1
+	mov rax, cr4
+	or rax, CR4_SMAP
+	mov cr4, rax
+
+	test ebx, CPUID_SMEP
+	jz .supervisor_mp_done
+	or rax, CR4_SMEP
+	mov cr4, rax
+.supervisor_mp_done:
 	xor eax, eax
 	mov ecx, 0xC0000080
 	rdmsr
@@ -43,3 +65,4 @@ syscall_entry:
 
 section .bss
 user_rsp_tmp:  resq 1
+smap_supported: resb 1
