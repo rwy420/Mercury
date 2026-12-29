@@ -36,7 +36,7 @@ ssize_t elf64_load_segments(Elf64_Ehdr* hdr, Elf64_Phdr* phdr, Elf64_Load_Info* 
 
 	uint32_t num_frames = ALIGN_UP(total_size, PAGE_SIZE) / PAGE_SIZE;
 
-	void* pages = mm_alloc_pages(load_info->mm, (void*) min_vaddr, num_frames, P_PRESENT | P_RW | P_USER, REGION_ALLOCATED_PPAGE);
+	void* pages = mm_alloc_pages(load_info->mm, (void*) min_vaddr, num_frames, P_PRESENT | P_RW | P_USER, 0);
 	if(!pages) return -ENOMEM;
 
 	for (int i = 0; i < hdr->e_phnum; ++i)

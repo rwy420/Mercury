@@ -56,6 +56,7 @@ static MemoryRegion* mm_create_region(MM* mm, void* start, size_t size, uint32_t
 	MemoryRegion* region = kmalloc(sizeof(MemoryRegion));
 	if(!region) return 0;
 
+
 	region->start = start;
 	region->size = size;
 	region->flags = flags;
@@ -85,9 +86,11 @@ void* mm_alloc_page(MM* mm, void* virt, uint32_t page_flags, uint32_t region_fla
 {
 	void* frame = alloc_frame();
 	if(!frame) return 0;
+	
+	region_flags |= (virt) ? REGION_ALLOCATED_VPAGE : REGION_ALLOCATED_PPAGE;
 
-	map(mm->pml4t, (uint64_t) frame, (uint64_t) virt, page_flags);
-	mm_create_region(mm, virt, PAGE_SIZE, region_flags);
+	if(virt) map(mm->pml4t, (uint64_t) frame, (uint64_t) virt, page_flags);
+	mm_create_region(mm, (virt) ? virt : frame, PAGE_SIZE, region_flags);
 
 	return frame;
 }
@@ -97,8 +100,10 @@ void* mm_alloc_pages(MM* mm, void* virt, size_t num_pages, uint32_t page_flags, 
 	void* frames = alloc_frames(num_pages);
 	if(!frames) return 0;
 
-	map_area(mm->pml4t, (uint64_t) frames, (uint64_t) virt, page_flags, num_pages);
-	mm_create_region(mm, virt, num_pages * PAGE_SIZE, region_flags);
+	region_flags |= (virt) ? REGION_ALLOCATED_VPAGE : REGION_ALLOCATED_PPAGE;
+
+	if(virt) map_area(mm->pml4t, (uint64_t) frames, (uint64_t) virt, page_flags, num_pages);
+	mm_create_region(mm, (virt) ? virt : frames, num_pages * PAGE_SIZE, region_flags);
 
 	return frames;
 }
@@ -137,23 +142,18 @@ void mm_free(MM* mm)
 
 void mm_free_region(MM* mm, MemoryRegion* region)
 {
-	MemoryRegion* current = mm->regions;
-
-	while(current)
+	if(region->flags & REGION_ALLOCATED_VPAGE)
 	{
-		if(current == region)
-		{
-			if(region->flags & REGION_ALLOCATED_PPAGE)
-			{
-				uint64_t phys = virtual_to_physical(mm->pml4t, (uint64_t) region->start);
-				size_t num_pages = region->size / PAGE_SIZE;
-				free_frames((void*) phys, num_pages);
-				break;
-			}
-
-			dbgprintf("MM: Freeing region with flags %u is not handled!\n", region->flags);
-		}
-
-		current = current->next;
+		uint64_t phys = virtual_to_physical(mm->pml4t, (uint64_t) region->start);
+		size_t num_pages = region->size / PAGE_SIZE;
+		free_frames((void*) phys, num_pages);
+		return;		
 	}
+	else if(region->flags & REGION_ALLOCATED_PPAGE)
+	{
+		free_frames(region->start, region->size / FRAME_SIZE);
+		return;
+	}
+
+	dbgprintf("MM: Freeing region with flags %u is not handled!\n", region->flags);
 }

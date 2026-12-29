@@ -161,14 +161,13 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
 
 void* task_alloc_stack(Task* task, size_t size)
 {
-	void* stack = mm_alloc_pages(task->mm, (void*) USER_STACK_VADDR, size / PAGE_SIZE, P_PRESENT | P_RW | P_USER,
-			REGION_ALLOCATED_PPAGE | REGION_STACK);
+	void* stack = mm_alloc_pages(task->mm, (void*) USER_STACK_VADDR, size / PAGE_SIZE, P_PRESENT | P_RW | P_USER, REGION_STACK);
 	return stack;
 }
 
 void* task_alloc_kstack(Task* task)
 {
-	void* kernel_stack = (void*) PHYS_TO_VIRT((uint64_t) alloc_frames(4));
+	void* kernel_stack = (void*) PHYS_TO_VIRT((uint64_t) mm_alloc_pages(task->mm, 0, 4, P_PRESENT | P_RW, 0));
 	return kernel_stack;
 }
 

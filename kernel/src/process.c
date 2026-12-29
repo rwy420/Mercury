@@ -167,7 +167,7 @@ pid_t fork()
 	MemoryRegion* current = parent->mm->regions;
 	while(current)
 	{
-		if(current->flags & REGION_ALLOCATED_PPAGE)
+		if(current->flags & REGION_ALLOCATED_VPAGE)
 		{
 			void* pages = mm_alloc_pages(child->mm, current->start, current->size / PAGE_SIZE, P_PRESENT | P_RW | P_USER,
 					current->flags);
@@ -183,8 +183,9 @@ pid_t fork()
 			if(current->flags & REGION_STACK) child->stack_top = ((uint64_t) pages) + child->stack_size;
 
 			memcpy((void*) PHYS_TO_VIRT((uint64_t) pages), current->start, current->size);
-			current = current->next;
 		}
+
+		current = current->next;
 	}
 
 	child->parent = parent;
