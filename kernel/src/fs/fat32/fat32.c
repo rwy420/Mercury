@@ -1,5 +1,3 @@
-#include "types.h"
-#include "vm.h"
 #include <fs/fat32/fat32.h>
 #include <memory/heap.h>
 #include <fs/fat/fat.h>
@@ -9,6 +7,7 @@
 #include <fs/vfs/vfs.h>
 #include <fs/vfs/vfscache.h>
 #include <errno.h>
+#include <types.h>
 
 VFSNodeOps g_fat32_ops = 
 {
@@ -19,7 +18,7 @@ VFSNodeOps g_fat32_ops =
 	.write = fat32_write,
 	.close = fat32_close,
 	.get_size = fat32_get_size,
-	.read_dir = fat32_read_dir
+	.readdir = fat32_readdir
 };
 
 VFSMount* fat32_mount(BlkDev* dev, BPB* bpb, EBPB_FAT32* ebpb)

@@ -12,14 +12,14 @@ int main(int argc, char** argv)
 	int dir = open(argv[1], 0);
 	if(dir < 0) return dir;
 
-	ssize_t nread = getdents(dir, &buffer, MAX_DIRENT_COUNT); 
+	ssize_t nread = getdents(dir, &buffer, sizeof(buffer)); 
 	if(nread < 0) return nread;
 	
 	size_t nparsed = 0;
 
 	while(nparsed < nread)
 	{
-		Mercury_DirEnt* ent = (Mercury_DirEnt*) &buffer + nparsed;
+		Mercury_DirEnt* ent = (Mercury_DirEnt*) (buffer + nparsed);
 
 		write(1, ent->name, strlen(ent->name) + 1);
 		write(1, "   ", 4);

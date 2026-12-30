@@ -17,7 +17,7 @@ typedef enum
 typedef struct
 {
 	uint64_t ino;
-	int dirent_size;
+	uint32_t dirent_size;
 	char name[];
 } DirEnt;
 
@@ -40,7 +40,7 @@ typedef struct VFSNodeOps
 	ssize_t (*write)(VFSNode* node, void* buffer, size_t offset, size_t length);
 	int (*close)(VFSNode* node);
 	ssize_t (*get_size)(VFSNode* node);
-	ssize_t (*read_dir)(VFSNode* node, DirEnt* buffer, size_t count);
+	ssize_t (*readdir)(VFSNode* node, DirEnt* buffer, size_t* offset);
 } VFSNodeOps;
 
 typedef struct FileSystem

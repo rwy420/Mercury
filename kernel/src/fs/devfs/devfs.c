@@ -15,7 +15,7 @@ static VFSNode* devfs_lookup(VFSNode* dir, const char* name);
 static ssize_t devfs_read(VFSNode* node, void* buffer, size_t offset, size_t length);
 static ssize_t devfs_write(VFSNode* node, void* buffer, size_t offset, size_t length);
 static int devfs_open(VFSNode* node);
-static ssize_t devfs_read_dir(VFSNode* node, DirEnt* buffer, size_t length);
+static ssize_t devfs_readdir(VFSNode* node, DirEnt* buffer, size_t* offset);
 
 extern Device* g_devices[];
 extern int g_device_num; 
@@ -26,7 +26,7 @@ VFSNodeOps devfs_ops =
 	.open = devfs_open,
 	.read = devfs_read,
 	.write = devfs_write,
-	.read_dir = devfs_read_dir 
+	.readdir = devfs_readdir 
 };
 
 void devfs_mount()
@@ -117,26 +117,18 @@ ssize_t devfs_write(VFSNode* node, void* buffer, size_t offset, size_t length)
 	return nwritten;
 }
 
-ssize_t devfs_read_dir(VFSNode* node, DirEnt* buffer, size_t count)
+ssize_t devfs_readdir(VFSNode* node, DirEnt* buffer, size_t* offset)
 {
-	ssize_t nread = 0, current_dirent_size = 0;
-	Device* current_dev = 0;
-	DirEnt* current_dirent = buffer;
+	if(!g_devices[*offset]) return 0;
 
-	for(int i = 0; i < count; i++)
-	{
-		if(!g_devices[i]) break;
+	Device* dev = g_devices[*offset];
+	size_t dirent_size = ALIGN_UP(sizeof(uint64_t) + sizeof(uint32_t) + strlen(dev->name) + 1, 0x10);
 
-		current_dev = g_devices[i];
-		current_dirent = buffer + nread;
-		current_dirent_size = sizeof(uint64_t) + sizeof(int) + strlen(current_dev->name) + 1;
+	buffer->dirent_size = dirent_size;
+	buffer->ino = *offset;
+	memcpy(buffer->name, dev->name, strlen(dev->name) + 1);
 
-		nread += current_dirent_size;
+	*offset = *offset + 1;
 
-		current_dirent->dirent_size = current_dirent_size;
-		current_dirent->ino = i;
-		memcpy(current_dirent->name, current_dev->name, strlen(current_dev->name) + 1);
-	}
-
-	return nread;
+	return dirent_size;
 }

@@ -1,6 +1,7 @@
 #include <fs/syscall.h>
 #include <fd.h>
 #include <errno.h>
+#include <string.h>
 #include <user.h>
 
 extern FileDescriptor g_file_descriptors[MAX_FD_COUNT];
@@ -77,17 +78,26 @@ int syscall_lseek(CPUState* cpu)
 
 ssize_t syscall_getdents(CPUState* cpu)
 {
-	//TODO: Use offsets on open directories and use those so read_dir can get a starting point. Can then read one DirEnt at a time and won't have to touch user data
-	uint32_t fd_idx = cpu->rdi;
-	DirEnt* buffer = (DirEnt*) cpu->rsi;
-	size_t count = cpu->rdx;
+	uint32_t fd = cpu->rdi;
+	ssize_t length = cpu->rdx;
 
-	FileDescriptor* fd = &g_file_descriptors[fd_idx];
+	if(fd > MAX_FD_COUNT) return -EBADF;
+	FileDescriptor* file = &g_file_descriptors[fd];
+	if(!file) return -EBADF;
 
-	if(!fd) return -EBADF;
-	if(!fd->node->fs->ops || !fd->node->fs->ops->read_dir) return -EIO;
+	ssize_t nread = 0;
+	char buffer[0xFF] = {0};
 
-	ssize_t read = fd->node->fs->ops->read_dir(fd->node, buffer, count);
+	while(nread < length)
+	{
+		ssize_t n = file->node->fs->ops->readdir(file->node, (void*) buffer, &file->offset);
+		if(n < 0) return n;
+		if(n == 0) break;
 
-	return read;
+		if(copy_to_user((DirEnt*) (cpu->rsi + nread), &buffer, n)) return -EIO;
+
+		nread += n;
+	}
+
+	return nread;
 }

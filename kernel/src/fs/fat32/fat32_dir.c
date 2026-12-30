@@ -78,7 +78,7 @@ VFSNode* fat32_lookup(VFSNode* dir, const char* n/*name*/)
 	return 0;
 }
 
-ssize_t fat32_read_dir(VFSNode* node, DirEnt* buffer, size_t length)
+ssize_t fat32_readdir(VFSNode* node, DirEnt* buffer, size_t* offset)
 {
 	return -ENOSYS;
 }
