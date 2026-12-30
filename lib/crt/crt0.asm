@@ -10,7 +10,7 @@ _start:
 	xchg bx, bx
 
 	mov edi, [rsp] ; int argc
-	lea rsi, [rsp + 4] ; char** argv
+	lea rsi, [rsp + 8] ; char** argv
 	call main
 
 	; Exit

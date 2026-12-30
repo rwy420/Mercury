@@ -48,7 +48,6 @@ int syscall_execve(CPUState* cpu)
 	void* args_buffer = (void*) PHYS_TO_VIRT((uint64_t) mm_alloc_page(g_current_task->mm, 0, P_PRESENT | P_RW, 0));
 	ExecArgs* args = (ExecArgs*) args_buffer;
 
-
 	const char** user_argv = (const char**) cpu->rsi;
 	const char** user_envp = (const char**) cpu->rdx;
 
@@ -74,6 +73,9 @@ int syscall_execve(CPUState* cpu)
 			written += (MAX_ARGS_STRLEN - written) - left;
 		}
 	}
+
+	args->envp[0] = 0;
+	args->envp[1] = 0; // No auxv
 
 	const char** argv = (const char**) args->argv;
 	const char** envp = (const char**) args->envp;
@@ -130,6 +132,35 @@ step:
 	}
 } 
 
+int syscall_arch_prctl(CPUState* cpu)
+{
+	uint64_t option = cpu->rdi;
+	uint64_t arg2 = cpu->rsi;
+
+	dbgprintf("syscall_arch_prctl: %x:%x\n", option, arg2);
+
+	switch(option)
+	{
+		case ARCH_SET_FS:
+			g_current_task->fs_base = arg2;
+			__asm__ volatile("wrmsr" : : "c" (0xC0000100), "a" ((uint32_t) g_current_task->fs_base), "d" (0) : "memory");
+			break;
+
+		default:
+			return -ENOSYS;
+	}
+
+	return 0;
+}
+
+int syscall_set_tid_address(CPUState* cpu)
+{
+	uint64_t tidptr = cpu->rdi;
+	dbgprintf("syscall_set_tid_address: %x\n", tidptr);
+
+	return g_current_task->pid;
+}
+
 static void setup_task_stack(Task* task, const char** argv, const char** envp)
 {
 	if(!argv) return;
@@ -140,7 +171,7 @@ static void setup_task_stack(Task* task, const char** argv, const char** envp)
 	void* stack = (void*) PHYS_TO_VIRT(task->stack_top - PAGE_SIZE);
 	stack += task->rsp & 0xFFF;
 	uint32_t* argc = stack;
-	uint64_t* ptrs = (uint64_t*) (stack + sizeof(uint32_t));
+	uint64_t* ptrs = (uint64_t*) (stack + 8);
 	char* data = (char*) (task->rsp + MAX_ARGS * sizeof(uint64_t*));
 
 	int i;
@@ -155,6 +186,8 @@ static void setup_task_stack(Task* task, const char** argv, const char** envp)
 
 		data += arg_len;
 	}
+
+	//ptrs[i] = 0;
 
 	*argc = i;
 }

@@ -34,6 +34,9 @@ typedef struct Task
 	pid_t pid;
 	MM* mm;
 	uint64_t rsp;
+
+	uint64_t fs_base;
+
 	uint64_t stack_top;
 	uint64_t stack_size;
 	uint64_t kernel_esp;

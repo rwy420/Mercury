@@ -8,6 +8,7 @@ build/
 # Custom
 root/bin/sh
 root/bin/ls
+root/bin/busybox
 
 # Images
 *.img

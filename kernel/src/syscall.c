@@ -1,8 +1,10 @@
+#include "vm.h"
 #include <syscall.h>
 #include <hardware/interrupts.h>
 #include <printf.h>
 #include <process.h>
 #include <fs/syscall.h>
+#include <errno.h>
 
 static syscall_t handlers[256];
 
@@ -19,20 +21,23 @@ void register_syscalls()
 	register_syscall_handler(0x3D, (syscall_t) syscall_wait4);
 	register_syscall_handler(0x4E, (syscall_t) syscall_getdents);
 	register_syscall_handler(0xF7, (syscall_t) syscall_waitid);
-	
+	register_syscall_handler(0x9E, (syscall_t) syscall_arch_prctl);
+	register_syscall_handler(0xDA, (syscall_t) syscall_set_tid_address);
 }
 
 void syscall(CPUState* cpu)
 {
 	uint64_t syscall = cpu->rax;
+	int64_t ret = -ENOSYS;
 
-	if(!handlers[syscall])
+	if(handlers[syscall])
 	{
-		kprintf("Unhandled syscall 0x%x\n", syscall);
-		return;
+		ret = handlers[syscall](cpu);
 	}
 
-	cpu->rax = handlers[syscall](cpu);
+	if(ret == -ENOSYS) dbgprintf("ENOSYS: %x\n", syscall);
+
+	cpu->rax = ret;
 }
 
 void register_syscall_handler(uint32_t syscall, syscall_t handler)

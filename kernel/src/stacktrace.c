@@ -7,8 +7,8 @@ extern uint32_t kernel_end_address;
 
 void stack_trace(CPUState* cpu)
 {
-	StackFrame* frame;
-	__asm__ volatile("mov %%rbp, %0" : "=r" (frame));
+	StackFrame* frame = (StackFrame*) cpu->rbp;
+//	__asm__ volatile("mov %%rbp, %0" : "=r" (frame));
 
 	kprintf("\nKernel Stacktrace: (Exception at 0x%x)\n", cpu->rip);
 
@@ -20,9 +20,11 @@ void stack_trace(CPUState* cpu)
 			break;
 		}
 
-		char* sym = mb_get_next_kernel_sym(frame->ret);
-		kprintf("'%s' <0x%x>\n", sym, frame->ret);
-		
+		char* sym = 0;//mb_get_next_kernel_sym(frame->ret);
+
+		if(!sym) sym = "'???'";
+		if(sym )kprintf("'%s' <0x%x>\n", sym, frame->ret);
+
 		frame = (StackFrame*) frame->ebp;
 	}
 }

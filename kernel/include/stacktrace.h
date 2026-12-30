@@ -7,8 +7,8 @@
 
 typedef struct
 {
-	uint32_t ebp;
-	uint32_t ret;
+	uint64_t ebp;
+	uint64_t ret;
 } StackFrame;
 
 void stack_trace(CPUState* cpu);

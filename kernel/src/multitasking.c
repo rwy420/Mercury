@@ -209,7 +209,13 @@ uint64_t schedule(uint64_t esp, char yield)
 ctx_switch:
 			g_tss.rsp[0] = g_current_task->kernel_stack_top;
 			kernel_rsp_top = g_current_task->kernel_stack_top;
+			
 			__asm__ volatile("mov %%rax, %%cr3" : : "a" (VIRT_TO_PHYS((uint64_t) g_current_task->mm->pml4t)));
+			if(g_current_task->fs_base)
+			{
+				__asm__ volatile("wrmsr" : : "c" (0xC0000100), "a" ((uint32_t) g_current_task->fs_base), "d" (0) : "memory");
+			}
+
 			return g_current_task->kernel_esp;
 		}
 

@@ -4,6 +4,8 @@
 #define MAX_ARGS 	0x20
 #define MAX_ARGS_STRLEN 0x200
 
+#define ARCH_SET_FS 0x1002
+
 #include <hardware/interrupts.h>
 
 typedef struct
@@ -18,6 +20,8 @@ pid_t syscall_fork(CPUState* cpu);
 int syscall_waitid(CPUState* cpu);
 int syscall_execve(CPUState* cpu);
 int syscall_wait4(CPUState* cpu);
+int syscall_arch_prctl(CPUState* cpu);
+int syscall_set_tid_address(CPUState* cpu);
 
 pid_t fork();
 int execve(const char* path, const char* argv[], const char* envp[]);
