@@ -76,7 +76,7 @@ void handle_gp(CPUState* cpu)
 void handle_pf(CPUState* cpu)
 {
 	uint64_t address = 0;
-	__asm__ __volatile__("mov %%CR2, %0" : "=r" (address));
+	__asm__ volatile("mov %%CR2, %0" : "=r" (address));
 
 	dbgprintf("Page fault at address 0x%x error: 0x%x\n", address, cpu->error_code);
 
@@ -138,7 +138,7 @@ void terminate_or_panic(const char* reason, CPUState* cpu)
 {
 	int task = (!(g_current_task->flags & TASK_KERNEL) || cpu->cs == USER_CODE_SEGMENT);
 
-	dbgprintf("RIP=0x%x RSP=0x%x\n", cpu->rip, cpu->rsp);
+	dbgprintf("Exception at RIP=0x%x RSP=0x%x\n", cpu->rip, cpu->rsp);
 
 	if(!task) vesa_clear();
 	if(cpu->cs == KERNEL_CODE_SEGMENT) stack_trace(cpu);

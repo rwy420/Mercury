@@ -213,7 +213,7 @@ ctx_switch:
 			__asm__ volatile("mov %%rax, %%cr3" : : "a" (VIRT_TO_PHYS((uint64_t) g_current_task->mm->pml4t)));
 			if(g_current_task->fs_base)
 			{
-				__asm__ volatile("wrmsr" : : "c" (0xC0000100), "a" ((uint32_t) g_current_task->fs_base), "d" (0) : "memory");
+				__asm__ volatile("wrmsr" : : "c" (0xC0000100), "a" ((uint32_t) g_current_task->fs_base), "d" ((uint32_t)(g_current_task->fs_base >> 32)) : "memory");
 			}
 
 			return g_current_task->kernel_esp;

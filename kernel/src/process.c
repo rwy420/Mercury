@@ -137,13 +137,11 @@ int syscall_arch_prctl(CPUState* cpu)
 	uint64_t option = cpu->rdi;
 	uint64_t arg2 = cpu->rsi;
 
-	dbgprintf("syscall_arch_prctl: %x:%x\n", option, arg2);
-
 	switch(option)
 	{
 		case ARCH_SET_FS:
 			g_current_task->fs_base = arg2;
-			__asm__ volatile("wrmsr" : : "c" (0xC0000100), "a" ((uint32_t) g_current_task->fs_base), "d" (0) : "memory");
+			__asm__ volatile("wrmsr" : : "c" (0xC0000100), "a" ((uint32_t) g_current_task->fs_base), "d" ((uint32_t)(g_current_task->fs_base >> 32)) : "memory");
 			break;
 
 		default:
