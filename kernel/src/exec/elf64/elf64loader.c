@@ -26,9 +26,6 @@ ssize_t elf64_load_segments(Elf64_Ehdr* hdr, Elf64_Phdr* phdr, Elf64_Load_Info* 
 		else if((phdr[i].p_vaddr + phdr[i].p_memsz) > max_vaddr) max_vaddr = phdr[i].p_vaddr + phdr[i].p_memsz;
 	}
 
-	min_vaddr += load_info->offset;
-	max_vaddr += load_info->offset;
-
 	min_vaddr = ALIGN_DOWN(min_vaddr, FRAME_SIZE);
 	max_vaddr = ALIGN_UP(max_vaddr, FRAME_SIZE);
 
@@ -36,7 +33,7 @@ ssize_t elf64_load_segments(Elf64_Ehdr* hdr, Elf64_Phdr* phdr, Elf64_Load_Info* 
 
 	uint32_t num_frames = ALIGN_UP(total_size, PAGE_SIZE) / PAGE_SIZE;
 
-	void* pages = mm_alloc_pages(load_info->mm, (void*) min_vaddr, num_frames, P_PRESENT | P_RW | P_USER, 0);
+	void* pages = mm_alloc_pages(load_info->mm, (void*) min_vaddr + load_info->offset, num_frames, P_PRESENT | P_RW | P_USER, 0);
 	if(!pages) return -ENOMEM;
 
 	for (int i = 0; i < hdr->e_phnum; ++i)
@@ -47,11 +44,11 @@ ssize_t elf64_load_segments(Elf64_Ehdr* hdr, Elf64_Phdr* phdr, Elf64_Load_Info* 
 		}
 
 		void* psegment = (void*) load_info->image + phdr[i].p_offset;
-		void* vsegment = (void*) PHYS_TO_VIRT((uint64_t) pages) + phdr[i].p_offset;
+		void* vsegment = (void*) PHYS_TO_VIRT((uint64_t) pages) + (phdr[i].p_vaddr - min_vaddr);
 
 		switch(phdr[i].p_type)
 		{
-			case PT_LOAD:				
+			case PT_LOAD:		
 				memcpy(vsegment, psegment, phdr[i].p_filesz);
 				break;
 			case PT_DYNAMIC:
