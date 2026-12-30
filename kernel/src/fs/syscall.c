@@ -88,14 +88,18 @@ ssize_t syscall_getdents(CPUState* cpu)
 	ssize_t nread = 0;
 	char buffer[0xFF] = {0};
 
+	size_t offset = file->offset;
 	while(nread < length)
 	{
-		ssize_t n = file->node->fs->ops->readdir(file->node, (void*) buffer, &file->offset);
+		ssize_t n = file->node->fs->ops->readdir(file->node, (void*) buffer, &offset);
 		if(n < 0) return n;
 		if(n == 0) break;
 
+		if(nread + n > length) break;
+
 		if(copy_to_user((DirEnt*) (cpu->rsi + nread), &buffer, n)) return -EIO;
 
+		file->offset = offset;
 		nread += n;
 	}
 
