@@ -20,13 +20,18 @@ extern volatile Task* g_current_task;
 extern uint64_t kernel_rsp_top;
 extern TSS g_tss;
 
-void syscall_exit(CPUState* cpu)
+static void do_exit(int code)
 {
 	irq_lock();
-	kprintf("\nProcess exited with code %i\n", cpu->rdi);
+	kprintf("\nProcess exited with code %i\n", code);
 	kill_task(g_current_task);
 
 	__asm__("int $0x81");
+}
+
+void syscall_exit(CPUState* cpu)
+{
+	do_exit(cpu->rdi);
 }
 
 pid_t syscall_fork(CPUState* cpu)
@@ -163,9 +168,13 @@ int syscall_arch_prctl(CPUState* cpu)
 int syscall_set_tid_address(CPUState* cpu)
 {
 	uint64_t tidptr = cpu->rdi;
-	dbgprintf("syscall_set_tid_address: %x\n", tidptr);
 
 	return g_current_task->pid;
+}
+
+void syscall_exit_group(CPUState* cpu)
+{
+	do_exit(cpu->rdi);
 }
 
 // This totally sucks lol (//FIXME pls)

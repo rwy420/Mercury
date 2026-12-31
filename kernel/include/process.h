@@ -23,6 +23,7 @@ int syscall_wait4(CPUState* cpu);
 int syscall_pause(CPUState* cpu);
 int syscall_arch_prctl(CPUState* cpu);
 int syscall_set_tid_address(CPUState* cpu);
+void syscall_exit_group(CPUState* cpu);
 
 pid_t fork();
 int execve(const char* path, const char* argv[], const char* envp[]);

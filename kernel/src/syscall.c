@@ -23,6 +23,7 @@ void register_syscalls()
 	register_syscall_handler(0x4E, (syscall_t) syscall_getdents);
 	register_syscall_handler(0xF7, (syscall_t) syscall_waitid);
 	register_syscall_handler(0x9E, (syscall_t) syscall_arch_prctl);
+	register_syscall_handler(0xE7, (syscall_t) syscall_exit_group);
 	register_syscall_handler(0xDA, (syscall_t) syscall_set_tid_address);
 }
 
