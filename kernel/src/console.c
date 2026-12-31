@@ -17,6 +17,7 @@ static ringbuffer_t console_ringbuffer;
 static char console_buffer[128];
 
 extern volatile Task* g_current_task;
+extern VesaInfo g_vesa_info;
 
 static void echo(char c)
 {
@@ -108,4 +109,14 @@ int console_write(uint32_t dev, void* buffer, size_t size)
 {
 	kprintf(buffer); //TODO: this sucks
 	return size;
+}
+
+int console_get_win_size(WinSize* buffer)
+{
+	buffer->ws_row = g_vesa_info.nrows;
+	buffer->ws_col = g_vesa_info.ncols;
+	buffer->ws_xpixel = g_vesa_info.fb_width;
+	buffer->ws_ypixel = g_vesa_info.fb_height;
+
+	return 0;
 }

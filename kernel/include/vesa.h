@@ -25,6 +25,7 @@ typedef struct
 {
 	uint64_t fb;
 	uint32_t fb_width, fb_height;
+	uint16_t nrows, ncols;
 } __attribute__((packed)) VesaInfo;
 
 int syscall_printf(VFSNode* node, void* buffer, uint32_t offset, size_t length);

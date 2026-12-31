@@ -1,4 +1,6 @@
 // Font from https://font.gohu.org/
+#define FCHAR_HEIGHT 0xE
+#define FCHAR_WIDTH 0x8
 
 #include <types.h>
 

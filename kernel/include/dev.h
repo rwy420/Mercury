@@ -3,7 +3,10 @@
 
 #define MAX_DEV_NUM 0x10
 
+#define TIOCGWINSZ 0x5413
+
 #include <types.h>
+#include <hardware/interrupts.h>
 
 typedef enum
 {
@@ -20,5 +23,7 @@ typedef struct
 
 int device_register(Device* device);
 void gen_drive_name(char* name);
+
+int syscall_ioctl(CPUState* cpu);
 
 #endif

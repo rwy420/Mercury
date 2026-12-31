@@ -13,6 +13,7 @@
 #define EACCES 		13 // Permission denied
 #define EFAULT 		14 // Bad user pointer
 #define EMFILE 		24 // FD table full
+#define ENOTTY 		25 // Not a typewriter
 #define EROFS 		30 // Read only FS
 #define ENOSYS 		38 // Unhandled syscall
 

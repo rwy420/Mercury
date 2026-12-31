@@ -12,5 +12,4 @@ int syscall_lseek(CPUState* cpu);
 
 ssize_t syscall_getdents(CPUState* cpu);
 
-
 #endif

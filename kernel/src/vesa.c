@@ -19,6 +19,9 @@ void vesa_init()
 {
 	g_vesa_info.fb  = PHYS_TO_VIRT(g_vesa_info.fb);
 	vesa_fb = (uint32_t*) g_vesa_info.fb;
+
+	g_vesa_info.nrows = g_vesa_info.fb_width / FCHAR_WIDTH;
+	g_vesa_info.ncols = g_vesa_info.fb_height / FCHAR_HEIGHT;
 }
 
 void vesa_put_pixel(int x, int y, uint32_t color)
@@ -28,22 +31,22 @@ void vesa_put_pixel(int x, int y, uint32_t color)
 
 void vesa_putc(char c, int x, int y, uint32_t fg, uint32_t bg)
 {
-	uint8_t *glyph = ((uint8_t*)(&u_vga16_psf) + sizeof(PSF1Header)) + (c * 0xE);
+	uint8_t *glyph = ((uint8_t*)(&u_vga16_psf) + sizeof(PSF1Header)) + (c * FCHAR_HEIGHT);
 	
-	for (int row = 0; row < 0xE; row++)
+	for (int row = 0; row < FCHAR_HEIGHT; row++)
 	{
-        uint8_t bits = glyph[row];
+		uint8_t bits = glyph[row];
 
-        for (int col = 0; col < 8; col++)
+		for (int col = 0; col < FCHAR_WIDTH; col++)
 		{
-            int pixel_x = x + col;
-            int pixel_y = y + row;
-            int index = pixel_y * g_vesa_info.fb_width + pixel_x;
+			int pixel_x = x + col;
+			int pixel_y = y + row;
+        		int index = pixel_y * g_vesa_info.fb_width + pixel_x;
 
-            if (bits & (1 << (7 - col))) vesa_fb[index] = fg;
-            else vesa_fb[index] = bg;
-        }
-    }
+			if (bits & (1 << (7 - col))) vesa_fb[index] = fg;
+			else vesa_fb[index] = bg;
+		}
+	}
 }
 
 void vesa_putc_inc(char c)
@@ -51,16 +54,16 @@ void vesa_putc_inc(char c)
 	switch(c)
 	{
 		case '\n':
-			y += 0xE;
+			y += FCHAR_HEIGHT;
 			x = 0;
 			dbg_putc('\n');
 			break;
 
 		case '\b':
-			if(x >= 0x8)
+			if(x >= FCHAR_WIDTH)
 			{
 				dbg_putc('\b');
-				x -= 0x8;
+				x -= FCHAR_WIDTH;
 			}
 
 			break;
@@ -68,12 +71,12 @@ void vesa_putc_inc(char c)
 		default:
 			vesa_putc(c, x, y, COLOR_WHITE, COLOR_BLACK);
 			dbg_putc(c);
-			x += 0x8;
+			x += FCHAR_WIDTH;
 	}
 
 	if(x >= g_vesa_info.fb_width - 0x10)
 	{
-		y += 0xE;
+		y += FCHAR_HEIGHT;
 		x = 0;
 	}
 

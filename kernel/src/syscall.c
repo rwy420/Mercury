@@ -5,6 +5,7 @@
 #include <process.h>
 #include <fs/syscall.h>
 #include <errno.h>
+#include <dev.h>
 
 static syscall_t handlers[256];
 
@@ -15,6 +16,7 @@ void register_syscalls()
 	register_syscall_handler(0x02, (syscall_t) syscall_open);
 	register_syscall_handler(0x03, (syscall_t) syscall_close);
 	register_syscall_handler(0x08, (syscall_t) syscall_lseek);
+	register_syscall_handler(0x10, (syscall_t) syscall_ioctl);
 	register_syscall_handler(0x22, (syscall_t) syscall_pause);
 	register_syscall_handler(0x39, (syscall_t) syscall_fork);
 	register_syscall_handler(0x3B, (syscall_t) syscall_execve);
