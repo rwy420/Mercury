@@ -44,6 +44,9 @@ typedef struct Task
 	uint32_t flags;
 	TASK_STATE state;
 	WAIT_REASON wait_reason;
+	
+	int exit_status;
+
 	struct Task* parent;
 	struct Task* next;
 } __attribute__((packed)) Task;

@@ -20,10 +20,10 @@ extern volatile Task* g_current_task;
 extern uint64_t kernel_rsp_top;
 extern TSS g_tss;
 
-static void do_exit(int code)
+static void do_exit(int status)
 {
 	irq_lock();
-	kprintf("\nProcess exited with code %i\n", code);
+	g_current_task->exit_status = status;
 	kill_task(g_current_task);
 
 	__asm__("int $0x81");
@@ -92,8 +92,8 @@ int syscall_execve(CPUState* cpu)
 
 int syscall_wait4(CPUState* cpu)
 {
-	pid_t pid = cpu->rdi; //-1 = any child
-	int* stat = 0;//(int*) cpu->rsi;
+	pid_t pid = cpu->rdi;
+	int* stat_ptr = (int*) cpu->rsi;
 	int options = cpu->rdx;
 	void* rusage = 0; //(void*) cpu->r10;
 	int has_child = 0;
@@ -113,7 +113,10 @@ int syscall_wait4(CPUState* cpu)
 			if(current->state == TASK_ZOMBIE)
 			{
 				pid_t c_pid = current->pid;
-				//TODO *stat setting
+
+				uint8_t exit_status = current->exit_status & 0xFF;
+				if(stat_ptr) copy_to_user(stat_ptr, &current->exit_status, sizeof(uint8_t));
+			
 				task_reap(current);
 				irq_unlock(lock);
 				return c_pid;
