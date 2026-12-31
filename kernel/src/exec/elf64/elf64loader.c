@@ -50,6 +50,7 @@ ssize_t elf64_load_segments(Elf64_Ehdr* hdr, Elf64_Phdr* phdr, Elf64_Load_Info* 
 		{
 			case PT_LOAD:		
 				memcpy(vsegment, psegment, phdr[i].p_filesz);
+				memset(vsegment + phdr[i].p_filesz, 0, phdr[i].p_memsz - phdr[i].p_filesz);
 				break;
 			case PT_DYNAMIC:
 				int err = elf64_handle_ptdynamic(&phdr[i], load_info);
