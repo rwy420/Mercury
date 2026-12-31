@@ -10,7 +10,13 @@ int main(int argc, char** argv)
 	if(argc < 2) return -1;
 
 	int dir = open(argv[1], 0);
-	if(dir < 0) return dir;
+	if(dir < 0)
+	{
+		write(1, "Could not open '", 17);
+		write(1, argv[1], strlen(argv[1]) + 1);
+		write(1, "'\n", 3);
+		return  dir;
+	}
 
 	ssize_t nread = getdents(dir, &buffer, sizeof(buffer)); 
 	if(nread < 0) return nread;

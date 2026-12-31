@@ -159,6 +159,7 @@ int syscall_set_tid_address(CPUState* cpu)
 	return g_current_task->pid;
 }
 
+// This totally sucks lol (//FIXME pls)
 static void setup_task_stack(Task* task, const char** argv, const char** envp)
 {
 	if(!argv) return;
@@ -179,13 +180,15 @@ static void setup_task_stack(Task* task, const char** argv, const char** envp)
 		if(!current) break;
 
 		ptrs[i] = (uint64_t) data;
-		int arg_len = strlen(current);
+		int arg_len = strlen(current) + 1;
 		memcpy((void*) ALIGN_DOWN(((uint64_t) stack), PAGE_SIZE) + (((uint64_t) data) & 0xFFF), current, arg_len);
 
 		data += arg_len;
 	}
 
-	//ptrs[i] = 0;
+	ptrs[i] = 0;
+	ptrs[i + 1] = 0;
+	ptrs[i + 2] = 0;
 
 	*argc = i;
 }

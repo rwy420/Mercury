@@ -1,8 +1,6 @@
 global execve_leave
 
 execve_leave:
-	xchg bx, bx
-
 	mov rsp, rcx
 	mov cr3, rdx
 
