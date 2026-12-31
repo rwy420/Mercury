@@ -20,6 +20,7 @@ pid_t syscall_fork(CPUState* cpu);
 int syscall_waitid(CPUState* cpu);
 int syscall_execve(CPUState* cpu);
 int syscall_wait4(CPUState* cpu);
+int syscall_pause(CPUState* cpu);
 int syscall_arch_prctl(CPUState* cpu);
 int syscall_set_tid_address(CPUState* cpu);
 

@@ -132,6 +132,15 @@ step:
 	}
 } 
 
+int syscall_pause(CPUState* cpu)
+{
+	dbgprintf("syscall_pause: rip=%x\n", cpu->rip);
+	g_current_task->state = TASK_WAITING;
+	__asm__("int $0x81");
+
+	return -ENOSYS;
+}
+
 int syscall_arch_prctl(CPUState* cpu)
 {
 	uint64_t option = cpu->rdi;
