@@ -51,21 +51,18 @@ void vesa_putc(char c, int x, int y, uint32_t fg, uint32_t bg)
 
 void vesa_putc_inc(char c)
 {
+
+	dbg_putc(c);
+
 	switch(c)
 	{
 		case '\n':
 			y += FCHAR_HEIGHT;
 			x = 0;
-			dbg_putc('\n');
 			break;
 
 		case '\b':
-			if(x >= FCHAR_WIDTH)
-			{
-				dbg_putc('\b');
-				x -= FCHAR_WIDTH;
-			}
-
+			if(x >= FCHAR_WIDTH) x -= FCHAR_WIDTH;
 			break;
 
 		case '\t':
@@ -74,7 +71,6 @@ void vesa_putc_inc(char c)
 
 		default:
 			vesa_putc(c, x, y, COLOR_WHITE, COLOR_BLACK);
-			dbg_putc(c);
 			x += FCHAR_WIDTH;
 	}
 
