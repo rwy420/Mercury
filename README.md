@@ -4,6 +4,6 @@
 Mercury is a WIP x64 kernel.
 
 ## Showcase
-Here, you can see the program at `/bin/ls` being executed by the shell (`/bin/sh`, `execve`'d by the kernel) to list the `/dev` directory. Programs are executed in usermode and they can use syscall wrappers like `execve`, `wait4` or `read` from Mercury's `libc.so`.
+Here, you can see some apps like BusyBox that (partially) work on Mercury. The programs were executed using the shell at `/bin/ls` 
 
-![showcase](https://raw.githubusercontent.com/rwy420/Mercury/refs/heads/master/doc/2026-12-19-235959_hyprshot.png) 
+![showcase](https://raw.githubusercontent.com/rwy420/Mercury/refs/heads/master/doc/2027-01-01-221336_hyprshot.png) 
