@@ -40,6 +40,7 @@ void devfs_mount()
 
 	devfs_root.fs = &devfs_instance;
 
+
 	vfs_mount(&devfs_root, "/dev/");
 }
 

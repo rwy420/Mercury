@@ -68,6 +68,10 @@ void vesa_putc_inc(char c)
 
 			break;
 
+		case '\t':
+			x += FCHAR_WIDTH * 3;
+			break;
+
 		default:
 			vesa_putc(c, x, y, COLOR_WHITE, COLOR_BLACK);
 			dbg_putc(c);

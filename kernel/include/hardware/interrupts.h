@@ -73,6 +73,7 @@ typedef struct
 	uint64_t rcx;
     	uint64_t rax;
 
+	uint64_t interrupt;
 	uint64_t error_code;
 	uint64_t rip;
 	uint64_t cs;
@@ -84,6 +85,6 @@ typedef struct
 typedef void (*isr_t)(CPUState* cpu);
 
 void register_interrupt_handler(uint8_t n, isr_t handler);
-uint64_t interrupt_handler(uint64_t interrupt, uint64_t esp);
+uint64_t interrupt_handler(uint64_t rsp);
 
 #endif 

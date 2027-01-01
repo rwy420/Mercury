@@ -14,7 +14,21 @@ P_WRITE 	equ 1 << 1
 EFLAGS_CPUID 	equ 1 << 21
 
 CPUID_EXT_FEAT 	equ 0x80000001
+CPUID_1_FEAT 	equ 0x1
+
 CPUID_LM 	equ 1 << 29
+CPUID_SSE 	equ 1 << 25
+
+CR0_EM_CLRM 	equ 0xFFFB
+CR0_MP 		equ 0x2
+CR0_PM_ENABLE 	equ 1 << 0
+CR0_PG_ENABLE 	equ 1 << 31
+
+CR4_OSFXSR 	equ 1 << 9
+CR4_OSXMMEXCPT  equ 1 << 10
+
+EFER_MSR 	equ 0xC0000080
+EFER_PG_ENABLE 	equ 1 << 8
 
 section .multiboot.data
 align 4
@@ -72,6 +86,21 @@ _start:
 	xor eax, ecx
 	je .halt
 
+	; check sse support
+	mov eax, CPUID_1_FEAT
+	cpuid
+	test edx, CPUID_SSE
+	jz .halt
+
+	mov eax, cr0
+	and ax, CR0_EM_CLRM
+	or ax, CR0_MP
+	mov cr0, eax
+	mov eax, cr4
+	or ax, CR4_OSFXSR
+	or ax, CR4_OSXMMEXCPT
+	mov cr4, eax
+
 	; check long mode support
 	mov eax, CPUID_EXT_FEAT
 	cpuid
@@ -79,7 +108,7 @@ _start:
 	jz .halt
 
 	mov eax, cr0
-	and eax, 01111111111111111111111111111111b
+	or eax, CR0_PM_ENABLE
 	mov cr0, eax
 
 	mov eax, bootstrap_pml4t
@@ -155,13 +184,13 @@ _start:
 	or eax, 1 << 5
 	mov cr4, eax
 
-	mov ecx, 0xC0000080
+	mov ecx, EFER_MSR
 	rdmsr
-	or eax, 1 << 8
+	or eax, EFER_PG_ENABLE
 	wrmsr
 
 	mov eax, cr0
-	or eax, 1 << 31
+	or eax, CR0_PG_ENABLE
 	mov cr0, eax
 
 	lgdt [gdt_pointer]

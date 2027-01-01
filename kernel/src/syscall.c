@@ -1,4 +1,3 @@
-#include "vm.h"
 #include <syscall.h>
 #include <hardware/interrupts.h>
 #include <printf.h>
@@ -6,6 +5,7 @@
 #include <fs/syscall.h>
 #include <errno.h>
 #include <dev.h>
+#include <vm.h>
 
 static syscall_t handlers[256];
 

@@ -169,12 +169,12 @@ int ata_read_blocks(BlkDev* dev, uint32_t lba, void* buffer, size_t size)
 
 	while(size > 0)
 	{
-		uint32_t bytes_rep = (bytes_rep > dev->block_size) ? size : dev->block_size;
+		uint32_t bytes_rep = (size < dev->block_size) ? size : dev->block_size;
 
 		if(!read28_sector(dev, lba, temp, bytes_rep)) return 0;
 
 		memcpy(result, temp, bytes_rep);
-	
+
 		result += bytes_rep;
 		size -= bytes_rep;
 		lba++;

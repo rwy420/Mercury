@@ -1,3 +1,4 @@
+#include "vm.h"
 #include <fs/syscall.h>
 #include <fd.h>
 #include <errno.h>

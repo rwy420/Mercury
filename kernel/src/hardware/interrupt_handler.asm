@@ -3,23 +3,24 @@ extern interrupt_handler
 %macro exception_interrupt_noerr 1
 global handle_irq_%1
 handle_irq_%1:
-	mov qword [interrupt_number], %1
 	push qword 0 ; error code placeholder
+	push qword %1
 	jmp common_interrupt_handler
 %endmacro
 
 %macro exception_interrupt 1
 global handle_irq_%1
 handle_irq_%1:
-	mov qword [interrupt_number], %1	
+	push qword %1	
 	jmp common_interrupt_handler
 %endmacro
 
 %macro interrupt 1
 global handle_irq_%1
 handle_irq_%1:
-	mov qword [interrupt_number], %1
+	xchg bx, bx
 	push qword 0
+	push qword %1
 	jmp common_interrupt_handler
 %endmacro
 
@@ -40,8 +41,7 @@ common_interrupt_handler:
 	push r14
 	push r15
 
-	mov rdi, [interrupt_number]
-	mov rsi, rsp
+	mov rdi, rsp
 
 	cld
 	call interrupt_handler
@@ -63,7 +63,7 @@ common_interrupt_handler:
 	pop rcx
 	pop rax
 
-	add rsp, 8 ; make up for the error code
+	add rsp, 16 ; make up for the error code and vector
 
 	iretq
 
@@ -91,7 +91,7 @@ exception_interrupt_noerr	28	; Hypervisor Injection Exception
 exception_interrupt		29	; VMM Communication Exception
 exception_interrupt		30	; Security Exception
 
-interrupt 			32	; PIT
+interrupt 			32	; Timer
 interrupt 			33	; Keyboard
 interrupt 			128 	; Syscall
 interrupt 			129 	; Yield

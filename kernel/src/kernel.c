@@ -126,6 +126,7 @@ void kernel_init(uint32_t multiboot, uint32_t magic)
 	if(!kthread_create("init", kthread_init)) panic("Could not create init process", 0);
 
 	timer_set_schedule(1);
+	__asm__("int $0x81");
 
 	while(1);
 }
@@ -147,6 +148,7 @@ void kthread_init()
 	open("/dev/console");
 	open("/dev/console"); //TODO: Create a "dup" and use that instead
 	open("/dev/console");
+
 
 	uint8_t ps2_keyboard = create_driver("PS2-KB", KEYBOARD, 0, ps2_kb_enable, ps2_kb_disable, 0);
 	enable_all_drivers();

@@ -25,6 +25,7 @@ VFSNode* vfs_resolve(char* path)
 	VFSNode* current = root_vfs_node, *tmp = 0;
 	vfs_cache_get(root_vfs_node);
 
+
 	char* start = path;
 
 	if(*start == '/') start++;

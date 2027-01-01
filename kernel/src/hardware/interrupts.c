@@ -73,14 +73,15 @@ void install_idt()
 	__asm__ volatile("lidt %0; sti;" : : "m" (idt));	
 }
 
-uint64_t interrupt_handler(uint64_t interrupt, uint64_t esp)
+uint64_t interrupt_handler(uint64_t rsp)
 {
 	smap_clear_ac();
-	CPUState* cpu_state = (CPUState*) esp;		
-	g_current_task->kernel_esp = esp;
+	CPUState* cpu_state = (CPUState*) rsp;		
+	g_current_task->kernel_esp = rsp;
+	uint64_t interrupt = cpu_state->interrupt;
 
-	if(interrupt == 0x20) esp = timer_handle_interrupt(esp);
-	else if(interrupt == 0x81) esp = schedule(esp, 1); 
+	if(interrupt == 0x20) rsp = timer_handle_interrupt(rsp);
+	else if(interrupt == 0x81) rsp = schedule(rsp, 1); 
 
 	if(interrupt_handers[interrupt] != 0x00)
 	{
@@ -92,5 +93,5 @@ uint64_t interrupt_handler(uint64_t interrupt, uint64_t esp)
 		//apic_confirm();
 	}
 
-	return esp;
+	return rsp;
 }

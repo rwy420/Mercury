@@ -1,6 +1,6 @@
 GCCPARAMS = -m64 -Iinclude -nostdlib -fno-builtin -fno-exceptions -fno-omit-frame-pointer -fno-pic \
 			-fno-leading-underscore -fno-stack-protector -Wwrite-strings -mno-red-zone -mcmodel=kernel \
-			-Os -ffunction-sections -fdata-sections -mno-sse -msoft-float -finline-small-functions -fstrict-volatile-bitfields
+			-O2 -mgeneral-regs-only -ffunction-sections -mfpmath=sse -fdata-sections -finline-small-functions -fstrict-volatile-bitfields
 
 NASMPARAMS = -felf64
 LDPARAMS = -melf_x86_64

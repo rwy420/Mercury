@@ -35,6 +35,7 @@ VFSNode* fat32_lookup(VFSNode* dir, const char* n/*name*/)
 			dir->fs), cluster_buffer,
 			volume->sectors_per_cluster * 512);
 
+	
 	for(int i = 0; i < (volume->sectors_per_cluster * 512) / sizeof(FATDirectoryEntry); i++)
 	{
 		FATDirectoryEntry* entry = (FATDirectoryEntry*) (cluster_buffer + i * sizeof(FATDirectoryEntry));
