@@ -14,6 +14,7 @@
 #include <vm.h>
 #include <irqlock.h>
 #include <tss.h>
+#include <sse.h>
 
 Task* g_task_list;
 volatile Task* g_current_task;
@@ -90,6 +91,7 @@ void task_reap(Task* task)
 	}
 
 	mm_destroy(task->mm);
+	free_fpu_state(task->fpu);
 	kfree(task);
 }
 
@@ -121,6 +123,8 @@ Task* create_task(void entry(), uint32_t flags, uint32_t stack_size, MM* mm)
 	task->kernel_esp = (uint64_t) cpu_state;
 
 	stack_size = ALIGN_UP(stack_size, FRAME_SIZE);
+
+	task->fpu = alloc_fpu_state();
 
 	if(flags & TASK_KERNEL)
 	{
@@ -175,16 +179,18 @@ void* task_alloc_kstack(Task* task)
 uint64_t schedule(uint64_t esp, char yield) 
 {
 	CPUState* cpu = (CPUState*) esp;
+	
+	if(g_current_task == 0)
+	{
+		g_current_task = g_task_list;
+		goto ctx_switch;
+	}
+
+	__asm__ volatile("fxsave64 (%0)" : : "r" (g_current_task->fpu) : "memory");
 
 	if(g_task_list == 0)
 	{
 		g_current_task = idle;
-		goto ctx_switch;
-	}
-
-	if(g_current_task == 0)
-	{
-		g_current_task = g_task_list;
 		goto ctx_switch;
 	}
 
@@ -216,6 +222,7 @@ ctx_switch:
 				__asm__ volatile("wrmsr" : : "c" (0xC0000100), "a" ((uint32_t) g_current_task->fs_base), "d" ((uint32_t)(g_current_task->fs_base >> 32)) : "memory");
 			}
 
+			__asm__ volatile("fxrstor64 (%0)" : : "r" (g_current_task->fpu) : "memory");
 			return g_current_task->kernel_esp;
 		}
 

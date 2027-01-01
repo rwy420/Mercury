@@ -14,6 +14,7 @@
 #include <errno.h>
 #include <tss.h>
 #include <user.h>
+#include <sse.h>
 
 extern Task* g_task_list;
 extern volatile Task* g_current_task;
@@ -248,6 +249,8 @@ pid_t fork()
 	cpu_state->rdx = parent_cpu->rdx;
 	cpu_state->rdi = parent_cpu->rdi;
 
+	child->fpu = alloc_fpu_state();
+
 	child->rsp = cpu_state->rsp;
 	cpu_state->rax = 0;
 
@@ -323,6 +326,8 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	task.kernel_stack_top = (uint64_t) kernel_stack + KSTACK_SIZE;
 	task.kernel_esp = (uint64_t) cpu_state;
 
+	task.fpu = alloc_fpu_state();
+
 	uint64_t rsp = ((uint64_t) USER_STACK_VADDR) + task.stack_size - 8;
 	cpu_state->rsp = rsp;
 	task.rsp = rsp;
@@ -333,6 +338,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 
 	__asm__ volatile("cli");
 	mm_destroy(g_current_task->mm); // This could potentially take very long and also is unsafe in general, should instead orphan this task and do the termination work later
+	free_fpu_state(g_current_task->fpu);
 	memcpy(g_current_task, &task, sizeof(Task));
 	g_tss.rsp[0] = task.kernel_stack_top;
 	kernel_rsp_top = task.kernel_stack_top;

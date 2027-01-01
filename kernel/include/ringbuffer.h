@@ -1,5 +1,5 @@
-#ifndef __MERCURY__PROCESS_H
-#define __MERCURY__PROCESS_H
+#ifndef __MERCURY__RINGBUFFER_H
+#define __MERCURY__RINGBUFFER_H
 
 #include <types.h>
 

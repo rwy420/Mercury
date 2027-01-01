@@ -42,6 +42,7 @@ typedef struct Task
 	uint64_t kernel_esp;
 	uint64_t kernel_stack_top;
 	uint32_t flags;
+	void* fpu;
 	TASK_STATE state;
 	WAIT_REASON wait_reason;
 	
