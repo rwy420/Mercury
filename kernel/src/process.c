@@ -279,6 +279,9 @@ pid_t fork()
 		current = current->next;
 	}
 
+	child->brk_start = parent->brk_start;
+	child->brk_end = child->brk_end;
+
 	child->parent = parent;
 	insert_task(child);
 	child->state = TASK_RUNNING;
@@ -311,6 +314,7 @@ int execve(const char* path, const char* argv[], const char* envp[])
 	close(file);
 
 	void (*entry)() = load_info->entry;
+	task.brk_start = task.brk_end = load_info->vend;
 
 	if(!g_current_task->stack_size) task.stack_size = 0x4000;
 
@@ -359,9 +363,14 @@ pid_t process_create(const char* path, int argc, char** argv)
 
 	MM* mm = mm_create(0);
 
-	void (*entry)() = elf64_load(buffer, file_size, mm, 0)->entry;
+	Elf64_Load_Info* load_info = elf64_load(buffer, file_size, mm, 0);
+	if(!load_info) return -ENOEXEC;
+	void (*entry)() = load_info->entry;
 	if(!entry) return -ENOEXEC;
+
 	Task* task = create_task(entry, 0, 0x1000, mm);
+
+	task->brk_start = task->brk_end = load_info->vend; 
 
 	//FIXME setup_task_stack(task, argc, argv, 0);
 

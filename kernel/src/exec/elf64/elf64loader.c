@@ -61,6 +61,8 @@ ssize_t elf64_load_segments(Elf64_Ehdr* hdr, Elf64_Phdr* phdr, Elf64_Load_Info* 
 		}
 	}
 
+	load_info->vend = max_vaddr;
+
 	return total_size;
 }
 

@@ -106,6 +106,15 @@ int unmap_area(PML4T* pml4t, uint64_t virt, size_t num_pages)
 
 }
 
+int page_set_flags(PML4T* pml4t, uint64_t virt, uint32_t flags)
+{
+	uint64_t* pte = virt_to_pte(pml4t, virt);
+	if(!pte) return 0;
+
+	*pte = (*pte & PADDR_MASK) | flags;
+	return 0;
+}
+
 PML4T* paging_init()
 {
 	g_kernel_pml4t = (PML4T*) PHYS_TO_VIRT((uint64_t) &bootstrap_pml4t);

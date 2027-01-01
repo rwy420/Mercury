@@ -11,8 +11,8 @@ typedef struct Elf64_Load_Info
 	void* image;
 	void* entry;
 	uint64_t offset;
+	uint64_t vend; // End of program aka brk_start
 	uint64_t next_obj; // Only for parent executables to help place the dynlibs
-	void* end;
 	MM* mm;
 
 	uint64_t dynstr_off;

@@ -31,6 +31,7 @@ typedef struct
 	PML4T* pml4t;
 	MemoryRegion* regions;
 	uint32_t flags;
+	uint64_t mmap_cursor;
 } MM;
 
 MM* mm_create(uint32_t flags);
@@ -44,5 +45,7 @@ void mm_free_pages(MM* mm, void* virt, size_t num_pages);
 
 void mm_free(MM* mm);
 void mm_free_region(MM* mm, MemoryRegion* region);
+
+void* find_mmap_region(MM* mm, size_t len); 
 
 #endif

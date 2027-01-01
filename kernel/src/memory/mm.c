@@ -15,6 +15,7 @@ MM* mm_create(uint32_t flags)
 	memset(mm, 0, sizeof(MM)); 
 
 	mm->flags = flags;
+	mm->mmap_cursor = USER_MMAP_BASE;
 
 	if(flags & MM_KERNEL)
 	{
@@ -49,6 +50,24 @@ void mm_destroy(MM* mm)
 	if(!(mm->flags & MM_KERNEL)) free_frame(mm->pml4t); //TODO this isn't enough; need to free all the PDPTs, PDTs and PTs that were allocated as well
 
 	kfree(mm);
+}
+
+static int region_free(MM* mm, void* virt)
+{
+	uint64_t addr = (uint64_t) virt;
+
+	MemoryRegion* current = mm->regions;
+	while(current)
+	{
+		uint64_t start = (uint64_t) current->start;
+		uint64_t end = start + current->size;
+
+		if(addr > start && addr < end) return 0;
+
+		current = current->next;
+	}
+
+	return 1;
 }
 
 static MemoryRegion* mm_create_region(MM* mm, void* start, size_t size, uint32_t flags)
@@ -156,4 +175,14 @@ void mm_free_region(MM* mm, MemoryRegion* region)
 	}
 
 	dbgprintf("MM: Freeing region with flags %u is not handled!\n", region->flags);
+}
+
+//TODO handle free'ing and watch out for overlapping
+void* find_mmap_region(MM* mm, size_t len)
+{
+	void* result;
+	result = (void*) mm->mmap_cursor;
+	mm->mmap_cursor += len;
+
+	return result;
 }

@@ -2,6 +2,12 @@
 #define __MERCURY__USER_H
 
 #include <types.h>
+#include <memory/layout.h>
+
+inline int user_range_ok(uint64_t addr, size_t len)
+{
+	return addr < USER_END && (addr + len) <= USER_END;
+}
 
 size_t copy_from_user(void* dest, void* src, size_t len);
 size_t strncpy_from_user(void* dest, void* src, size_t len);

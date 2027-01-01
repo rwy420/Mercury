@@ -4,7 +4,7 @@
 #include <hardware/interrupts.h>
 #include <types.h>
 
-typedef int (*syscall_t)(CPUState* cpu);
+typedef uint64_t (*syscall_t)(CPUState* cpu);
 
 void enable_syscalls();
 void register_syscalls();

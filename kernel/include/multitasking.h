@@ -41,6 +41,7 @@ typedef struct Task
 	uint64_t stack_size;
 	uint64_t kernel_esp;
 	uint64_t kernel_stack_top;
+	uint64_t brk_start, brk_end;
 	uint32_t flags;
 	void* fpu;
 	TASK_STATE state;

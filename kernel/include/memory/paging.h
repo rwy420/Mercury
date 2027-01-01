@@ -17,6 +17,8 @@
 #define PDT_INDEX(addr) 	(((addr) >> 21) & 0x1FF)
 #define PT_INDEX(addr) 		(((addr) >> 12) & 0x1FF)
 
+#define MAP_FAILED ((void*) -1);
+
 typedef enum
 {
 	P_PRESENT 	= 0x01,
@@ -57,6 +59,7 @@ int map(PML4T* pml4t, uint64_t phys, uint64_t virt, uint32_t flags);
 int unmap(PML4T* pml4t, uint64_t virt);
 int map_area(PML4T* pml4t, uint64_t phys, uint64_t virt, uint32_t flags, size_t num_pages);
 int unmap_area(PML4T* pml4t, uint64_t virt, size_t num_pages);
+int page_set_flags(PML4T* pml4t, uint64_t virt, uint32_t flags);
 
 PML4T* paging_init();
 
