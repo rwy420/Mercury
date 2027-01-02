@@ -26,6 +26,7 @@ void register_syscalls()
 	register_syscall_handler(0x14, (syscall_t) syscall_writev);
 	register_syscall_handler(0x22, (syscall_t) syscall_pause);
 	register_syscall_handler(0x39, (syscall_t) syscall_fork);
+	register_syscall_handler(0x3A, (syscall_t) syscall_vfork);
 	register_syscall_handler(0x3B, (syscall_t) syscall_execve);
 	register_syscall_handler(0x3C, (syscall_t) syscall_exit);
 	register_syscall_handler(0x3D, (syscall_t) syscall_wait4);

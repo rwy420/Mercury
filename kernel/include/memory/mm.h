@@ -32,6 +32,7 @@ typedef struct
 	MemoryRegion* regions;
 	uint32_t flags;
 	uint64_t mmap_cursor;
+	uint32_t refcount;
 } MM;
 
 MM* mm_create(uint32_t flags);

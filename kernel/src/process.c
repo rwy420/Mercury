@@ -41,6 +41,12 @@ pid_t syscall_fork(CPUState* cpu)
 	return child;
 }
 
+pid_t syscall_vfork(CPUState* cpu)
+{
+	pid_t child = vfork();
+	return child;
+}
+
 int syscall_waitid(CPUState* cpu)
 {
 	return -ENOSYS;
@@ -215,17 +221,16 @@ static void setup_task_stack(Task* task, const char** argv, const char** envp)
 	*argc = i;
 }
 
-//TODO: COW
-pid_t fork()
+static Task* fork_process(Task* parent)
 {
-	const Task* parent = g_current_task;
 	const MM* parent_mm = parent->mm;
 	const CPUState* parent_cpu = (CPUState*) parent->kernel_esp;
 	Task* child = kmalloc(sizeof(Task));
 	memset(child, 0, sizeof(Task));
 
-	child->mm = mm_create(parent->mm->flags);
-	
+	child->mm = parent->mm;
+	parent->mm->refcount++;
+
 	void* kernel_stack = task_alloc_kstack(child);
 
 	CPUState* cpu_state = (CPUState*) (((uint64_t) kernel_stack) + KSTACK_SIZE - sizeof(CPUState));
@@ -254,7 +259,26 @@ pid_t fork()
 	child->rsp = cpu_state->rsp;
 	cpu_state->rax = 0;
 
+	child->brk_start = parent->brk_start;
+	child->brk_end = child->brk_end;
 
+	child->stack_top = parent->stack_top;
+
+	child->parent = parent;
+	insert_task(child);
+	child->state = TASK_RUNNING;
+
+	return child;
+}
+
+//TODO: COW
+pid_t fork()
+{
+	Task* parent = g_current_task;
+	Task* child = fork_process(parent);
+	if(!child) return -ENOMEM;
+
+	child->mm = mm_create(parent->mm->flags);
 	MemoryRegion* current = parent->mm->regions;
 	while(current)
 	{
@@ -279,12 +303,17 @@ pid_t fork()
 		current = current->next;
 	}
 
-	child->brk_start = parent->brk_start;
-	child->brk_end = child->brk_end;
+	return child->pid;
+}
 
-	child->parent = parent;
-	insert_task(child);
-	child->state = TASK_RUNNING;
+pid_t vfork()
+{
+	Task* parent = g_current_task;
+	Task* child = fork_process(parent);
+	
+	parent->state = TASK_WAITING;
+	parent->wait_reason = WAIT_CHILD;
+	__asm__("int $0x81");
 
 	return child->pid;
 }

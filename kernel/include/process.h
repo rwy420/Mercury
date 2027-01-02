@@ -17,6 +17,7 @@ typedef struct
 
 void syscall_exit(CPUState* cpu);
 pid_t syscall_fork(CPUState* cpu);
+pid_t syscall_vfork(CPUState* cpu);
 int syscall_waitid(CPUState* cpu);
 int syscall_execve(CPUState* cpu);
 int syscall_wait4(CPUState* cpu);
@@ -26,6 +27,7 @@ int syscall_set_tid_address(CPUState* cpu);
 void syscall_exit_group(CPUState* cpu);
 
 pid_t fork();
+pid_t vfork();
 int execve(const char* path, const char* argv[], const char* envp[]);
 void execve_leave(uint64_t entry, uint64_t esp, uint64_t cr3, uint64_t kstack_top); 
 

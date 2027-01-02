@@ -16,7 +16,8 @@ MM* mm_create(uint32_t flags)
 
 	mm->flags = flags;
 	mm->mmap_cursor = USER_MMAP_BASE;
-
+	mm->refcount = 1;
+	
 	if(flags & MM_KERNEL)
 	{
 		mm->pml4t = g_kernel_pml4t;
@@ -45,6 +46,9 @@ MM* mm_create(uint32_t flags)
 
 void mm_destroy(MM* mm)
 {
+	mm->refcount--;
+	if(mm->refcount) return;
+
 	mm_free(mm);
 
 	if(!(mm->flags & MM_KERNEL)) free_frame(mm->pml4t); //TODO this isn't enough; need to free all the PDPTs, PDTs and PTs that were allocated as well

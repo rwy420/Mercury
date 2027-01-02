@@ -158,8 +158,10 @@ void kthread_init()
 	vesa_clear();
 	kprintf(STARTTEXT, VNAME, __DATE__, __TIME__);
 
-	int err = execve("/bin/sh", 0, 0);
-	kprintf("Could not execute /bin/sh");
-	
+	const char* busybox_argv[] = {"/bin/busybox", "sh", 0};
+	execve("/bin/busybox", busybox_argv, 0);
+	execve("/bin/sh", 0, 0);
+	panic("Could not find start process", 0);
+
 	while(1);
 }
