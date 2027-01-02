@@ -95,9 +95,9 @@ int console_read(uint32_t dev, void* buffer, size_t size)
 	{
 		ringbuffer_pop(&console_ringbuffer, current);
 	
-		if(*current == '\n') break;
-
 		read++;
+
+		if(*current == '\n') break;
 		current++;
 	}
 
