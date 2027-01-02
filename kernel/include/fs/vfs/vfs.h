@@ -3,6 +3,7 @@
 
 #include <types.h>
 #include <blkdev.h>
+#include <stat.h>
 
 struct VFSNodeOps;
 struct VFSMount;
@@ -39,6 +40,7 @@ typedef struct VFSNodeOps
 	ssize_t (*read)(VFSNode* node, void* buffer, size_t offset, size_t length);
 	ssize_t (*write)(VFSNode* node, void* buffer, size_t offset, size_t length);
 	int (*close)(VFSNode* node);
+	int (*stat)(VFSNode* node, Stat* stat_buffer);
 	ssize_t (*get_size)(VFSNode* node);
 	ssize_t (*readdir)(VFSNode* node, DirEnt* buffer, size_t* offset);
 } VFSNodeOps;

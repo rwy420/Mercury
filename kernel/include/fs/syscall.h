@@ -9,6 +9,7 @@ ssize_t syscall_write(CPUState* cpu);
 int syscall_open(CPUState* cpu);
 int syscall_close(CPUState* cpu);
 int syscall_lseek(CPUState* cpu);
+int syscall_stat(CPUState* cpu);
 
 ssize_t syscall_getdents(CPUState* cpu);
 

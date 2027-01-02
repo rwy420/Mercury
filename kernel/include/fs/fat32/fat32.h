@@ -32,6 +32,7 @@ int fat32_open(VFSNode* node);
 ssize_t fat32_read(VFSNode* node, void* buffer, size_t offset, size_t length);
 ssize_t fat32_write(VFSNode* node, void* buffer, size_t offset, size_t length);
 int fat32_close(VFSNode* node);
+int fat32_stat(VFSNode* node, Stat* stat_buffer);
 ssize_t fat32_get_size(VFSNode* node);
 
 #endif

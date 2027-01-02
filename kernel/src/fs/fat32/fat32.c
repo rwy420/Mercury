@@ -9,6 +9,8 @@
 #include <errno.h>
 #include <types.h>
 
+#include <vm.h>
+
 VFSNodeOps g_fat32_ops = 
 {
 	.lookup = fat32_lookup,
@@ -17,6 +19,7 @@ VFSNodeOps g_fat32_ops =
 	.read = fat32_read,
 	.write = fat32_write,
 	.close = fat32_close,
+	.stat = fat32_stat,
 	.get_size = fat32_get_size,
 	.readdir = fat32_readdir
 };
@@ -146,6 +149,13 @@ ssize_t fat32_write(VFSNode* node, void* buffer, size_t offset, size_t length)
 int fat32_close(VFSNode* node)
 {
 	return 0;
+}
+
+int fat32_stat(VFSNode *node, Stat *stat_buffer)
+{
+	FAT32Node* fat32node = node->fs_object;
+
+	return -EIO;
 }
 
 ssize_t fat32_get_size(VFSNode* node)

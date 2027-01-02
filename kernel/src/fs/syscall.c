@@ -1,9 +1,9 @@
-#include "vm.h"
 #include <fs/syscall.h>
 #include <fd.h>
 #include <errno.h>
 #include <string.h>
 #include <user.h>
+#include <stat.h>
 
 extern FileDescriptor g_file_descriptors[MAX_FD_COUNT];
 
@@ -75,6 +75,24 @@ int syscall_close(CPUState* cpu)
 int syscall_lseek(CPUState* cpu)
 {
 	return -ENOSYS;
+}
+
+int syscall_stat(CPUState* cpu)
+{
+	char filename[0xFF];
+	strncpy_from_user(&filename, (void*) cpu->rdi, sizeof(filename));
+	Stat stat;
+	memset(&stat, 0, sizeof(Stat));
+	
+	VFSNode* node = vfs_resolve(filename); 
+	if(!node) return -ENOENT;
+
+	if(!node->fs->ops->stat) return -ENOSYS;
+	int err = node->fs->ops->stat(node, &stat);
+	if(err) return err;
+
+	if(copy_to_user((void*) cpu->rsi, &stat, sizeof(Stat))) return -EIO;
+	return 0;
 }
 
 ssize_t syscall_getdents(CPUState* cpu)

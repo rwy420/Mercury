@@ -16,6 +16,7 @@ void register_syscalls()
 	register_syscall_handler(0x01, (syscall_t) syscall_write);
 	register_syscall_handler(0x02, (syscall_t) syscall_open);
 	register_syscall_handler(0x03, (syscall_t) syscall_close);
+	register_syscall_handler(0x04, (syscall_t) syscall_stat);
 	register_syscall_handler(0x08, (syscall_t) syscall_lseek);
 	register_syscall_handler(0x09, (syscall_t) syscall_mmap);
 	register_syscall_handler(0x0C, (syscall_t) syscall_brk);
@@ -43,8 +44,6 @@ void syscall(CPUState* cpu)
 	}
 
 	if(ret == -ENOSYS) dbgprintf("ENOSYS: %x\n", syscall);
-
-	if(syscall == 0x09) dbgprintf("mmap: %x\n", ret);
 
 	cpu->rax = ret;
 }
