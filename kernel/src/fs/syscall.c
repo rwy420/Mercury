@@ -32,20 +32,17 @@ ssize_t syscall_read(CPUState* cpu)
 	return nread;
 }
 
-ssize_t syscall_write(CPUState* cpu)
+static ssize_t do_write(uint32_t fd, void* buffer, ssize_t length)
 {
-	uint32_t fd = cpu->rdi;
-	ssize_t length = cpu->rdx;
-
-	char buffer[0xFF] = {0};
+	char kbuffer[0xFF] = {0};
 	size_t nwritten = 0;
 
 	while(nwritten < length)
 	{
-		size_t bytes_rep = length - nwritten < sizeof(buffer) ? length - nwritten : sizeof(buffer);
+		size_t bytes_rep = length - nwritten < sizeof(kbuffer) ? length - nwritten : sizeof(kbuffer);
 
-		if(copy_from_user(&buffer, (void*) cpu->rsi + nwritten, bytes_rep)) return -EIO;
-		ssize_t n = write(fd, &buffer, bytes_rep);
+		if(copy_from_user(&kbuffer, buffer + nwritten, bytes_rep)) return -EIO;
+		ssize_t n = write(fd, &kbuffer, bytes_rep);
 
 		if(n < 0) return n;
 
@@ -54,6 +51,15 @@ ssize_t syscall_write(CPUState* cpu)
 	}
 
 	return nwritten;
+}
+
+ssize_t syscall_write(CPUState* cpu)
+{
+	uint32_t fd = cpu->rdi;
+	void* buffer = (void*) cpu->rsi;
+	ssize_t length = cpu->rdx;
+	
+	return do_write(fd, buffer, length);
 }
 
 int syscall_open(CPUState* cpu)
@@ -92,6 +98,42 @@ int syscall_stat(CPUState* cpu)
 	if(err) return err;
 
 	if(copy_to_user((void*) cpu->rsi, &stat, sizeof(Stat))) return -EIO;
+	return 0;
+}
+
+ssize_t syscall_writev(CPUState* cpu)
+{
+	uint64_t fd = cpu->rdi;
+	size_t vlen = cpu->rdx;
+
+	IOVec iovec[vlen];
+	copy_from_user(&iovec, (void*) cpu->rsi, vlen * sizeof(IOVec));
+
+	IOVec* current;
+	ssize_t nwritten = 0;
+	for(int i = 0; i < vlen; i++)
+	{
+		current = &iovec[i];
+		ssize_t n = do_write(fd, current->iov_base, current->iov_len);
+		if(n < 0) return n;
+
+		nwritten += n;
+	}
+
+	return nwritten;
+}
+
+int syscall_fcntl(CPUState* cpu)
+{
+	uint32_t fd = cpu->rdi;
+	uint32_t cmd = cpu->rsi;
+	uint64_t arg = cpu->rdx;
+
+	/*dbgprintf("syscall_fcntl:\n");
+	dbgprintf("   fd: %x\n", fd);
+	dbgprintf("   cmd: %x\n", cmd);
+	dbgprintf("   arg: %x\n", arg);*/
+
 	return 0;
 }
 

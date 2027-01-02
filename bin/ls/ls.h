@@ -6,8 +6,10 @@
 typedef struct
 {
 	uint64_t ino;
-	int dirent_size;
+	uint64_t off;
+	uint16_t reclen;
+	uint8_t type;
 	char name[];
-} Mercury_DirEnt;
+} DirEnt;
 
 #endif

@@ -25,12 +25,12 @@ int main(int argc, char** argv)
 
 	while(nparsed < nread)
 	{
-		Mercury_DirEnt* ent = (Mercury_DirEnt*) (buffer + nparsed);
+		DirEnt* ent = (DirEnt*) (buffer + nparsed);
 
 		write(1, ent->name, strlen(ent->name) + 1);
 		write(1, "   ", 4);
 
-		nparsed += ent->dirent_size;
+		nparsed += ent->reclen;
 	}
 
 	write(1, "\n", 2);

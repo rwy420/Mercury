@@ -21,11 +21,13 @@ void register_syscalls()
 	register_syscall_handler(0x09, (syscall_t) syscall_mmap);
 	register_syscall_handler(0x0C, (syscall_t) syscall_brk);
 	register_syscall_handler(0x10, (syscall_t) syscall_ioctl);
+	register_syscall_handler(0x14, (syscall_t) syscall_writev);
 	register_syscall_handler(0x22, (syscall_t) syscall_pause);
 	register_syscall_handler(0x39, (syscall_t) syscall_fork);
 	register_syscall_handler(0x3B, (syscall_t) syscall_execve);
 	register_syscall_handler(0x3C, (syscall_t) syscall_exit);
 	register_syscall_handler(0x3D, (syscall_t) syscall_wait4);
+	register_syscall_handler(0x48, (syscall_t) syscall_fcntl);
 	register_syscall_handler(0x4E, (syscall_t) syscall_getdents);
 	register_syscall_handler(0xF7, (syscall_t) syscall_waitid);
 	register_syscall_handler(0x9E, (syscall_t) syscall_arch_prctl);

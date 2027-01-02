@@ -3,9 +3,8 @@
 #include <memory/mm.h>
 #include <errno.h>
 #include <user.h>
+#include <string.h>
 #include <multitasking.h>
-
-#include <vm.h>
 
 extern volatile Task* g_current_task;
 
@@ -38,8 +37,11 @@ void* syscall_mmap(CPUState* cpu)
 		void* region = find_mmap_region(g_current_task->mm, len);
 		if(!region) return MAP_FAILED;
 
-		if(!mm_alloc_pages(g_current_task->mm, region, len / PAGE_SIZE, page_flags, 0)) return MAP_FAILED;
-	
+		void* pages = mm_alloc_pages(g_current_task->mm, region, len / PAGE_SIZE, page_flags, 0);
+		if(!pages) return MAP_FAILED;
+
+		memset((void*) PHYS_TO_VIRT((uint64_t) pages), 0, len);
+
 		return region;
 	}
 

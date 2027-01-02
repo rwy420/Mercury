@@ -45,8 +45,10 @@ int syscall_ioctl(CPUState* cpu)
 			if(err) break;
 
 			copy_to_user((void*) arg, &buffer, sizeof(WinSize));
-
 			break;
+
+		default:
+			dbgprintf("syscall_ioctl: %x\n", cmd);
 	}
 
 	return err;

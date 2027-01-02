@@ -155,7 +155,24 @@ int fat32_stat(VFSNode *node, Stat *stat_buffer)
 {
 	FAT32Node* fat32node = node->fs_object;
 
-	return -EIO;
+
+	stat_buffer->dev = 0;
+	stat_buffer->ino = node->ino;
+	stat_buffer->nlink = 0;
+
+	stat_buffer->mode = 0x4000 | 0755; // bruh
+	stat_buffer->uid = 0;
+	stat_buffer->gid = 0;
+	stat_buffer->rdev = 0;
+	stat_buffer->size = fat32node->entry->size;
+	stat_buffer->blksize = fat32node->blkdev->block_size;
+	stat_buffer->blocks = ALIGN_UP(stat_buffer->size / stat_buffer->blksize, stat_buffer->blksize);
+
+	stat_buffer->atim.tv_nsecs = stat_buffer->atim.tv_secs = 0;
+	stat_buffer->mtim.tv_nsecs = stat_buffer->mtim.tv_secs = 0;
+	stat_buffer->ctim.tv_nsecs = stat_buffer->mtim.tv_secs = 0;
+
+	return 0;
 }
 
 ssize_t fat32_get_size(VFSNode* node)

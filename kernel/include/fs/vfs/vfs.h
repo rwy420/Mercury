@@ -18,7 +18,9 @@ typedef enum
 typedef struct
 {
 	uint64_t ino;
-	uint32_t dirent_size;
+	uint64_t off;
+	uint16_t reclen;
+	uint8_t type;
 	char name[];
 } DirEnt;
 
@@ -59,6 +61,12 @@ typedef struct VFSMount
 {
 	FileSystem* fs;
 } VFSMount;
+
+typedef struct
+{
+	void* iov_base;
+	size_t iov_len;
+} IOVec;
 
 void vfs_init();
 VFSNode* vfs_resolve(char* path);

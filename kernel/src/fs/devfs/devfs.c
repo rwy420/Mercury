@@ -123,9 +123,10 @@ ssize_t devfs_readdir(VFSNode* node, DirEnt* buffer, size_t* offset)
 	if(!g_devices[*offset]) return 0;
 
 	Device* dev = g_devices[*offset];
-	size_t dirent_size = ALIGN_UP(sizeof(uint64_t) + sizeof(uint32_t) + strlen(dev->name) + 1, 0x10);
 
-	buffer->dirent_size = dirent_size;
+	size_t dirent_size = ALIGN_UP(__builtin_offsetof(DirEnt, name) + strlen(dev->name) + 1, 0x10);
+
+	buffer->reclen = dirent_size;
 	buffer->ino = *offset;
 	memcpy(buffer->name, dev->name, strlen(dev->name) + 1);
 
