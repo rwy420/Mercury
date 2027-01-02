@@ -6,6 +6,8 @@
 #include <process.h>
 #include <errno.h>
 #include <dev.h>
+#include <uname.h>
+
 #include <vm.h>
 
 static syscall_t handlers[256];
@@ -27,6 +29,7 @@ void register_syscalls()
 	register_syscall_handler(0x3B, (syscall_t) syscall_execve);
 	register_syscall_handler(0x3C, (syscall_t) syscall_exit);
 	register_syscall_handler(0x3D, (syscall_t) syscall_wait4);
+	register_syscall_handler(0x3F, (syscall_t) syscall_uname);
 	register_syscall_handler(0x48, (syscall_t) syscall_fcntl);
 	register_syscall_handler(0x4E, (syscall_t) syscall_getdents);
 	register_syscall_handler(0xF7, (syscall_t) syscall_waitid);
